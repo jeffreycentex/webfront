@@ -1,8 +1,10 @@
 # Webfront
 
-A single-user, local-first personal homepage that replaces your browser's new-tab page: bookmarks in compact category columns, post-its, a shopping list and to-dos, merged read-only calendar feeds, a Markdown wiki with `[[links]]` and backlinks, and homelab service status tiles. Every device keeps a full offline copy in IndexedDB and syncs to a small Node server when it can reach it. It is installable as a PWA on Windows, macOS and phones, and reached privately over Tailscale.
+[![CI](https://github.com/jeffreycentex/webfront/actions/workflows/ci.yml/badge.svg)](https://github.com/jeffreycentex/webfront/actions/workflows/ci.yml)
 
-Stack: npm workspaces (`packages/shared`, `apps/server` with Hono and SQLite, `apps/web` with React and Vite). See `docs/PLAN.md` for the design.
+A single-user, local-first personal homepage that replaces your browser's new-tab page: bookmarks in compact category columns, post-its, a shopping list and to-dos, merged read-only calendar feeds, a Markdown wiki with `[[links]]` and backlinks, homelab service status tiles, and an optional 5-day weather forecast (Open-Meteo, set up in Settings, Weather). Every device keeps a full offline copy in IndexedDB and syncs to a small Node server when it can reach it. It is installable as a PWA on Windows, macOS and phones, and reached privately over Tailscale.
+
+Stack: npm workspaces (`packages/shared`, `apps/server` with Hono and SQLite, `apps/web` with React and Vite). See `docs/PLAN.md` for the design and [CHANGELOG.md](CHANGELOG.md) for what changed when.
 
 ## Local development
 
@@ -16,6 +18,12 @@ npm run build
 ```
 
 In development, data is kept in `./data` and the origin is `http://localhost:5173`. The first visit shows the create-account screen.
+
+Before pushing, the same checks CI runs: `npm run format:check`, `npm run typecheck`, `npm test`, `npm run build`, and optionally `npm run e2e` (uses the installed Google Chrome).
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`: format check, typecheck, unit tests and build, then the Playwright end-to-end suite. A failed end-to-end run uploads the Playwright report as an artifact. `.github/dependabot.yml` opens grouped weekly update pull requests for npm packages and GitHub Actions, which CI then checks.
 
 ## Deploying to Proxmox (LXC + Tailscale)
 
@@ -85,7 +93,20 @@ Install the Tailscale client and sign in to the same tailnet on each device firs
 - **Home page:** Chrome/Edge: Settings, Appearance (or On startup), set the home page to your Webfront address and show the Home button. Firefox: Settings, Home, Custom URLs.
 - **New tab:** browsers cannot point the new-tab page at a URL natively. Chrome and Edge: use a small "new tab redirect" extension and set it to your address; Firefox: a "new tab override" add-on. Alternatively install the PWA and pin it, and use the in-app search bar.
 
-### 8. Phone alerts for service outages (optional)
+### 8. Save pages with the bookmarklet
+
+Settings has a **Save-this-page bookmarklet** to drag to your browser's bookmarks bar. Clicking it on any page opens a small Webfront window with the page's title and address. Choose where it goes:
+
+- **Bookmarks:** pick a category and tags.
+- **Wiki page:** for links to look into later. Pick a page (or create "To investigate") and add an optional note. The link is added as a checklist line, `- [ ] [Title](url) · 2026-12-07 — note`. If the page has a heading named `Links` (any level), it goes at the end of that section's list; otherwise at the bottom of the page. Tick the box when you have looked at it.
+
+### 9. Weather (optional)
+
+Settings, Weather: turn it on, search for your city or postal code, and pick the units. The forecast appears at the top of **Today** on the home page. The server fetches it from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no key), so the container needs outbound HTTPS to `api.open-meteo.com` and `geocoding-api.open-meteo.com`.
+
+**Severe weather alerts (US only):** in the same panel, pick "Severe and extreme" or "Moderate, severe and extreme". The server checks the [National Weather Service](https://www.weather.gov/documentation/services-web-api) for your location every 5 minutes, shows active alerts at the top of Today, and sends each new alert once to your phone through Pushover (set up in step 10; alerts still show in Today without it). Needs outbound HTTPS to `api.weather.gov`.
+
+### 10. Phone alerts for service outages (optional)
 
 Webfront can notify your phone through [Pushover](https://pushover.net) when a service bookmark goes down and when it recovers. In Pushover, create an application (any name, e.g. "Webfront") to get an API token, and copy your user key from the Pushover dashboard. Enter both in Settings, Notifications, turn alerts on, save, and press **Send test**. A service counts as down after two failed checks in a row; alerts fire once per change, several services failing together produce one message, and nothing is sent for services that were already down when they were first checked. The container needs outbound HTTPS to `api.pushover.net`.
 

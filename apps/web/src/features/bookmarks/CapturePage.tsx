@@ -1,17 +1,51 @@
 import { Check } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
-import { put } from '@/data';
-import { Button, Field, Input, Logo, Select, Spinner, TagInput, useOnline } from '@/ui';
+import { put, useCollection } from '@/data';
+import { Button, Field, Input, Logo, Select, Spinner, TagInput, cx, useOnline } from '@/ui';
+// Deliberate exception to "features never import each other": a link saved to a wiki page must
+// go through the wiki's merge-safe body save.
+import { appendLinkToPage, createPage } from '../wiki/data';
+import { formatLinkLine } from '../wiki/lib/linkCapture';
+import { buildTree, flattenTree } from '../wiki/lib/tree';
 import { resolveTitle } from './api';
 import { allTags, useBookmarks, useCategories } from './data';
 import { categoryOptions, normaliseUrl, parseCaptureParams, sortKeyForAppend } from './model';
 
 const LAST_CATEGORY_KEY = 'wf.capture.category';
+const LAST_TARGET_KEY = 'wf.capture.target';
+const LAST_WIKI_PAGE_KEY = 'wf.capture.wikiPage';
+/** Select value for "create a new page" when saving to the wiki. */
+const NEW_PAGE = '__new';
+export const DEFAULT_WIKI_PAGE_TITLE = 'To investigate';
+
+type Target = 'bookmarks' | 'wiki';
+
+function remembered(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore
+  }
+}
+
+function localDate(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 /**
- * Bare route `/capture?url=&title=`: the window the save-this-page bookmarklet opens. Saves
- * through `@/data` (so it works offline too) and closes itself.
+ * Bare route `/capture?url=&title=`: the window the save-this-page bookmarklet opens. Saves a
+ * bookmark, or adds the link to a wiki page (its `Links` section, else the bottom), through
+ * `@/data` (so it works offline too) and closes itself.
  */
 export function CapturePage() {
   const { search } = useLocation();
@@ -23,6 +57,13 @@ export function CapturePage() {
   const [title, setTitle] = useState(initial.title);
   const [categoryId, setCategoryId] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const wikiPages = useCollection('wikiPages');
+  const [target, setTarget] = useState<Target>(() =>
+    remembered(LAST_TARGET_KEY) === 'wiki' ? 'wiki' : 'bookmarks',
+  );
+  const [wikiPageId, setWikiPageId] = useState(() => remembered(LAST_WIKI_PAGE_KEY) ?? '');
+  const [note, setNote] = useState('');
+  const [savedTo, setSavedTo] = useState<string | null>(null);
   const [state, setState] = useState<'form' | 'saving' | 'saved'>('form');
   const [error, setError] = useState<string | null>(null);
   const touched = useRef(Boolean(initial.title));
@@ -47,6 +88,54 @@ export function CapturePage() {
 
   const existing = useMemo(() => (bookmarks ?? []).find((b) => b.url === url), [bookmarks, url]);
 
+  const pageOptions = useMemo(
+    () =>
+      flattenTree(buildTree(wikiPages ?? [])).map((n) => ({
+        id: n.page.id,
+        label: `${'\u2003'.repeat(n.depth)}${n.page.title}`,
+        title: n.page.title,
+      })),
+    [wikiPages],
+  );
+  // The remembered page, else one called "To investigate", else the first; "new" when none.
+  const chosenPage =
+    wikiPageId === NEW_PAGE || pageOptions.some((o) => o.id === wikiPageId)
+      ? wikiPageId
+      : (pageOptions.find((o) => o.title.toLowerCase() === DEFAULT_WIKI_PAGE_TITLE.toLowerCase())
+          ?.id ??
+        pageOptions[0]?.id ??
+        NEW_PAGE);
+  const [newPageTitle, setNewPageTitle] = useState(DEFAULT_WIKI_PAGE_TITLE);
+
+  const chooseTarget = (t: Target) => {
+    setTarget(t);
+    setError(null);
+    remember(LAST_TARGET_KEY, t);
+  };
+
+  const saveToWiki = async (safeUrl: string) => {
+    let pageId = chosenPage;
+    let pageTitle = pageOptions.find((o) => o.id === pageId)?.title ?? '';
+    if (pageId === NEW_PAGE) {
+      const page = await createPage({ title: newPageTitle.trim() || DEFAULT_WIKI_PAGE_TITLE });
+      pageId = page.id;
+      pageTitle = page.title;
+    }
+    const line = formatLinkLine({
+      url: safeUrl,
+      title: title.trim() || safeUrl,
+      note,
+      date: localDate(),
+    });
+    const placement = await appendLinkToPage(pageId, line);
+    remember(LAST_WIKI_PAGE_KEY, pageId);
+    setSavedTo(
+      placement === 'section'
+        ? `Added under Links on ${pageTitle}`
+        : `Added to the bottom of ${pageTitle}`,
+    );
+  };
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!url) return setError('This page has no usable address.');
@@ -54,22 +143,29 @@ export function CapturePage() {
     const safeUrl = normaliseUrl(url);
     if (!safeUrl) return setError('Only http and https addresses can be saved.');
     setState('saving');
+    if (target === 'wiki') {
+      try {
+        await saveToWiki(safeUrl);
+        setState('saved');
+        setTimeout(() => window.close(), 1200);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not save.');
+        setState('form');
+      }
+      return;
+    }
     try {
-      const target = categories?.some((c) => c.id === categoryId) ? categoryId : '';
+      const category = categories?.some((c) => c.id === categoryId) ? categoryId : '';
       await put('bookmarks', {
         url: safeUrl,
         title: title.trim() || safeUrl,
-        categoryId: target || null,
+        categoryId: category || null,
         tags,
         sortKey: sortKeyForAppend(
-          (bookmarks ?? []).filter((b) => b.categoryId === (target || null)),
+          (bookmarks ?? []).filter((b) => b.categoryId === (category || null)),
         ),
       });
-      try {
-        localStorage.setItem(LAST_CATEGORY_KEY, target);
-      } catch {
-        // ignore
-      }
+      remember(LAST_CATEGORY_KEY, category);
       setState('saved');
       setTimeout(() => window.close(), 700);
     } catch (err) {
@@ -83,6 +179,7 @@ export function CapturePage() {
       <main className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-bg p-4 text-fg">
         <Check aria-hidden className="size-8 text-ok" />
         <p className="text-base font-medium">Saved</p>
+        {savedTo && <p className="text-sm text-fg-2">{savedTo}</p>}
         <p className="text-xs text-fg-3">You can close this window.</p>
       </main>
     );
@@ -92,8 +189,38 @@ export function CapturePage() {
     <main className="min-h-dvh bg-bg p-3 text-fg">
       <div className="mb-3 flex items-center gap-2">
         <Logo />
-        <h1 className="text-base font-semibold">Save bookmark</h1>
-        {categories === undefined && <Spinner className="ml-auto size-3" />}
+        <h1 className="text-base font-semibold">
+          {target === 'wiki' ? 'Save link to wiki' : 'Save bookmark'}
+        </h1>
+        {(target === 'wiki' ? wikiPages : categories) === undefined && (
+          <Spinner className="ml-auto size-3" />
+        )}
+      </div>
+      <div
+        role="radiogroup"
+        aria-label="Save to"
+        className="mb-2.5 inline-flex rounded-md border border-line p-0.5"
+      >
+        {(
+          [
+            ['bookmarks', 'Bookmarks'],
+            ['wiki', 'Wiki page'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={target === value}
+            onClick={() => chooseTarget(value)}
+            className={cx(
+              'rounded-sm px-2.5 py-0.5 text-sm',
+              target === value ? 'bg-accent text-accent-fg' : 'text-fg-2 hover:bg-surface-2',
+            )}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2.5">
         <Field label="Address">
@@ -101,7 +228,11 @@ export function CapturePage() {
         </Field>
         <Field
           label="Title"
-          hint={existing ? 'Already saved. Saving again creates a second copy.' : undefined}
+          hint={
+            target === 'bookmarks' && existing
+              ? 'Already saved. Saving again creates a second copy.'
+              : undefined
+          }
         >
           {(p) => (
             <Input
@@ -115,23 +246,64 @@ export function CapturePage() {
             />
           )}
         </Field>
-        <Field label="Category">
-          {(p) => (
-            <Select {...p} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Uncategorised</option>
-              {categoryOptions(categories ?? []).map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Tags">
-          {(p) => (
-            <TagInput id={p.id} value={tags} onChange={setTags} suggestions={allTags(bookmarks)} />
-          )}
-        </Field>
+        {target === 'wiki' ? (
+          <>
+            <Field
+              label="Wiki page"
+              hint="Goes into the page's Links section if it has one, otherwise at the bottom."
+            >
+              {(p) => (
+                <Select {...p} value={chosenPage} onChange={(e) => setWikiPageId(e.target.value)}>
+                  {pageOptions.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                  <option value={NEW_PAGE}>New page…</option>
+                </Select>
+              )}
+            </Field>
+            {chosenPage === NEW_PAGE && (
+              <Field label="New page title">
+                {(p) => (
+                  <Input
+                    {...p}
+                    value={newPageTitle}
+                    onChange={(e) => setNewPageTitle(e.target.value)}
+                  />
+                )}
+              </Field>
+            )}
+            <Field label="Note" hint="Optional: why it is worth a look.">
+              {(p) => <Input {...p} value={note} onChange={(e) => setNote(e.target.value)} />}
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field label="Category">
+              {(p) => (
+                <Select {...p} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                  <option value="">Uncategorised</option>
+                  {categoryOptions(categories ?? []).map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Tags">
+              {(p) => (
+                <TagInput
+                  id={p.id}
+                  value={tags}
+                  onChange={setTags}
+                  suggestions={allTags(bookmarks)}
+                />
+              )}
+            </Field>
+          </>
+        )}
         {error && (
           <p role="alert" className="text-sm text-bad-text">
             {error}

@@ -7,6 +7,7 @@ import {
 } from '@webfront/shared';
 import { patch, put, reader, remove, restore, transaction } from '@/data';
 import { saveBody, resolveConflict as resolveConflictBody } from './lib/bodySync';
+import { insertLink, type LinkPlacement } from './lib/linkCapture';
 import { renameLinks, linksTo } from './lib/links';
 import { revisionsToPrune, shouldSnapshot, type SnapshotReason } from './lib/revisions';
 import { titleKey, uniqueSlug } from './lib/text';
@@ -266,3 +267,15 @@ export async function resolveConflict(page: WikiPage, body: string): Promise<voi
 }
 
 export { saveBody };
+
+/**
+ * Add a captured link line to a page: into its `Links` section when there is one, otherwise at
+ * the bottom. Goes through `saveBody`, so a concurrent edit elsewhere is merged, not lost.
+ */
+export async function appendLinkToPage(pageId: string, line: string): Promise<LinkPlacement> {
+  const page = await reader.get('wikiPages', pageId);
+  if (!page) throw new Error('That wiki page no longer exists.');
+  const { body, placement } = insertLink(page.body, line);
+  await saveBody(wikiIO, bodyStore, pageId, body, page.body);
+  return placement;
+}

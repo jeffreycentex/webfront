@@ -29,6 +29,20 @@ accepted.
   owner-supplied URLs, private addresses included (favicons, page titles, dead-link checks,
   service checks, ICS feeds). The controls are that only the signed-in owner can trigger them,
   that other sites cannot drive them, and that what comes back is bounded.
+- **Weather (Open-Meteo).** When weather is turned on in Settings, the server calls two fixed
+  hosts, `api.open-meteo.com` and `geocoding-api.open-meteo.com`, through the hardened client
+  (8 s timeout, 256 KB cap, 2 redirects). The browser never contacts them (`connect-src 'self'`
+  is unchanged). What leaves the server: coordinates rounded to 2 decimals (about 1 km), the
+  temperature unit, and place-search text typed in Settings. Forecasts are cached in memory for
+  30 minutes per rounded location; a copy up to 24 hours old is served (marked stale) if
+  Open-Meteo is down. Both routes require a session.
+- **Weather alerts (NWS).** When `weather.alerts` is not `off`, the server polls
+  `https://api.weather.gov/alerts/active?point=<lat>,<lon>` (coordinates rounded to 4 decimals,
+  the API's maximum) every 5 minutes through the hardened client (2 MB cap). New alerts are
+  emitted as `notify.push` events and delivered by the existing Pushover notifier only when
+  Pushover alerts are enabled, configured and not paused; message text is cleaned and capped by
+  the notifier. Notified alert ids are kept in `meta` (`weather.alerts.seen`) until a day after
+  they end, so restarts and updates do not repeat them.
 
 ## What was reviewed
 

@@ -287,6 +287,16 @@ export class Notifier {
     for (const m of messages) this.enqueue(m);
   }
 
+  /**
+   * Queue a notification from another feature (weather alerts). Sent only while automatic
+   * alerts are enabled, configured and not paused; returns whether it was queued.
+   */
+  notify(m: PushoverMessage): boolean {
+    if (!this.active()) return false;
+    this.enqueue(m);
+    return true;
+  }
+
   private enqueue(m: PushoverMessage): void {
     if (this.closed) return;
     if (this.queue.length >= MAX_QUEUE) {

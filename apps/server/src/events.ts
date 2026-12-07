@@ -20,6 +20,21 @@ export interface ServerEvents {
   };
   /** Emitted by auth when a session is revoked/expired so SSE connections can be closed. */
   'session.revoked': { sessionId: string };
+  /**
+   * A phone notification another feature wants sent (e.g. weather alerts). The services
+   * feature's Pushover notifier delivers it when alerts are on and configured; otherwise it is
+   * dropped. Text is cleaned and length-capped by the notifier.
+   */
+  'notify.push': {
+    title: string;
+    message: string;
+    /** -1 low, 0 normal, 1 high. */
+    priority: -1 | 0 | 1;
+    url?: string | null;
+    urlTitle?: string | null;
+    /** Unix seconds the event happened. */
+    timestamp?: number | null;
+  };
 }
 
 export type ServerEventName = keyof ServerEvents;

@@ -96,6 +96,7 @@ export function createServicesFeature(options: ServicesFeatureOptions = {}) {
       env: options.env ?? process.env,
     });
     ctx.onClose(() => notifier.close());
+    ctx.onClose(ctx.events.on('notify.push', (m) => void notifier.notify(m)));
     options.onNotifier?.(notifier);
 
     const sleep = (ms: number) =>
