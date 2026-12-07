@@ -19,6 +19,7 @@ describe('feature registry', () => {
         'settings',
         'shopping',
         'tasks',
+        'weather',
         'wiki',
       ].sort(),
     );

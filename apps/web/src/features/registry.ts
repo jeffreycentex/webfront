@@ -5,6 +5,7 @@ import postits from './postits/index';
 import settings from './settings/index';
 import shopping from './shopping/index';
 import tasks from './tasks/index';
+import weather from './weather/index';
 import wiki from './wiki/index';
 import type { FeatureDescriptor } from './types';
 
@@ -21,5 +22,6 @@ export const features: readonly FeatureDescriptor[] = [
   shopping,
   calendar,
   wiki,
+  weather,
   settings,
 ];

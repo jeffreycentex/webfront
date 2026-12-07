@@ -6,6 +6,8 @@ import { Badge, Checkbox, EmptyState, Panel, Skeleton, cx, useToast } from '@/ui
 // Deliberate exception to "features never import each other": completing a task must follow the
 // tasks feature's recurrence rules, which live in one place.
 import { completeTask, undoComplete } from '../tasks/actions';
+// Second deliberate exception: the weather feature's forecast strip sits at the top of Today.
+import { WeatherStrip } from '../weather/WeatherStrip';
 import { EventDetails } from './EventCard';
 import { addDays, deviceZone, groupAgenda, type Ymd } from './dates';
 import { formatDay, relativeDayLabel } from './format';
@@ -108,6 +110,7 @@ export default function AgendaWidget() {
         </div>
       ) : (
         <div>
+          <WeatherStrip now={now} />
           {overdue.length > 0 && (
             <section aria-label="Overdue">
               <h3 className="bg-bad-soft px-2 py-0.5 text-xs font-semibold text-bad-text max-sm:px-3">

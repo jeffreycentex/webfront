@@ -41,3 +41,47 @@ describe('CapturePage (bookmarklet window: query string is attacker-controlled)'
     expect(saved.some((b) => !/^https?:/.test(b.url))).toBe(false);
   });
 });
+
+describe('CapturePage: save to a wiki page', () => {
+  it('adds the link under the Links section of the chosen page and remembers the choice', async () => {
+    const user = userEvent.setup();
+    localStorage.clear();
+    const { createPage } = await import('../wiki/data');
+    const page = await createPage({
+      title: 'Reading',
+      body: '# Reading\n\n## Links\n\n- [ ] [Old](https://old.test/)\n\n## Notes\n',
+    });
+    renderAt(
+      `?url=${encodeURIComponent('https://new.test/a')}&title=${encodeURIComponent('[New] page')}`,
+    );
+    await user.click(screen.getByRole('radio', { name: 'Wiki page' }));
+    expect(screen.getByRole('heading', { name: 'Save link to wiki' })).toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText('Wiki page'), page.id);
+    await user.type(screen.getByLabelText('Note'), 'compare with NAS');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Added under Links on Reading')).toBeInTheDocument();
+    const saved = await reader.get('wikiPages', page.id);
+    expect(saved?.body).toMatch(
+      /- \[ \] \[Old\]\(https:\/\/old\.test\/\)\n- \[ \] \[\\\[New\\\] page\]\(https:\/\/new\.test\/a\) · \d{4}-\d{2}-\d{2} — compare with NAS\n\n## Notes/,
+    );
+    expect(localStorage.getItem('wf.capture.target')).toBe('wiki');
+    expect(localStorage.getItem('wf.capture.wikiPage')).toBe(page.id);
+    expect((await reader.list('bookmarks')).some((b) => b.url === 'https://new.test/a')).toBe(
+      false,
+    );
+  });
+
+  it('creates a "To investigate" page when the wiki is empty of a match and none is chosen', async () => {
+    const user = userEvent.setup();
+    localStorage.clear();
+    localStorage.setItem('wf.capture.target', 'wiki');
+    localStorage.setItem('wf.capture.wikiPage', '__new');
+    renderAt(`?url=${encodeURIComponent('https://x.test/')}&title=X`);
+    expect(screen.getByLabelText('New page title')).toHaveValue('To investigate');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Added to the bottom of To investigate')).toBeInTheDocument();
+    const pages = await reader.list('wikiPages');
+    const created = pages.find((p) => p.title === 'To investigate');
+    expect(created?.body).toMatch(/^- \[ \] \[X\]\(https:\/\/x\.test\/\) · /);
+  });
+});
