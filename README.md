@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/jeffreycentex/webfront/actions/workflows/ci.yml/badge.svg)](https://github.com/jeffreycentex/webfront/actions/workflows/ci.yml)
 
-A single-user, local-first personal homepage that replaces your browser's new-tab page: bookmarks in compact category columns, post-its, a shopping list and to-dos, merged read-only calendar feeds, a Markdown wiki with `[[links]]` and backlinks, homelab service status tiles, and an optional 5-day weather forecast (Open-Meteo, set up in Settings, Weather). Every device keeps a full offline copy in IndexedDB and syncs to a small Node server when it can reach it. It is installable as a PWA on Windows, macOS and phones, and reached privately over Tailscale.
+A single-user, local-first personal homepage that replaces your browser's new-tab page: bookmarks in compact category columns, post-its, a shopping list and to-dos, merged read-only calendar feeds, a Markdown wiki with `[[links]]` and backlinks, homelab service status tiles, expenses (Finance, behind a Face ID / Touch ID lock) and a mileage log with monthly CSV exports, 15 colour themes, and an optional 5-day weather forecast (Open-Meteo, set up in Settings, Weather). Every device keeps a full offline copy in IndexedDB and syncs to a small Node server when it can reach it. It is installable as a PWA on Windows, macOS and phones, and reached privately over Tailscale.
 
 Stack: npm workspaces (`packages/shared`, `apps/server` with Hono and SQLite, `apps/web` with React and Vite). See `docs/PLAN.md` for the design and [CHANGELOG.md](CHANGELOG.md) for what changed when.
 
@@ -100,13 +100,24 @@ Settings has a **Save-this-page bookmarklet** to drag to your browser's bookmark
 - **Bookmarks:** pick a category and tags.
 - **Wiki page:** for links to look into later. Pick a page (or create "To investigate") and add an optional note. The link is added as a checklist line, `- [ ] [Title](url) · 2026-12-07 — note`. If the page has a heading named `Links` (any level), it goes at the end of that section's list; otherwise at the bottom of the page. Tick the box when you have looked at it.
 
-### 9. Weather (optional)
+### 9. Finance and Mileage
+
+- **Finance** (sidebar, `g f`): receipts typed in by hand: date, what, where, amount (US dollars; a negative amount is a refund), purpose, business expense, an optional free-text category and notes. Month and year views with totals (all and business only), a "Business only" filter, and **Export CSV** for the month or year shown (`expenses-2026-12.csv`; `expenses-business-…` when filtered). Columns: Date, What, Where, Amount (USD), Purpose, Business expense, Category, Notes.
+- **The Finance lock** hides Finance until you unlock it with a passkey (Face ID, Touch ID, Windows Hello; add one in Settings, Account) or your password. It locks again after a few idle minutes (Settings, Finance lock), when the tab is hidden for a minute, and on sign-out; **Lock** locks it now. While locked, nothing from Finance shows in search, the command palette or Recently deleted. It is a screen lock, not encryption: the data syncs and is stored on each device like everything else.
+- **Mileage** (sidebar, `g m`; not locked): save routes you drive often ("New Braunfels → Business Office", 32 mi) and log a trip with one tap, from the Mileage page or the Mileage panel on the home page; round trips double the miles. Optional reimbursement rates per year (Settings, Mileage; type in the rate you use) add Rate and Amount columns. **Export CSV** for the month or year (`mileage-2026-12.csv`): Date, From, To, Purpose, Miles, Round trip, and Rate (USD/mi), Amount (USD) when a rate is set.
+- CSV files open in Excel, Numbers and Google Sheets (UTF-8 with BOM, two-decimal amounts). Text that looks like a formula is prefixed with `'` so it cannot run.
+
+### 10. Themes
+
+Settings, Appearance: Light, Paper, Solarized Light, Gruvbox Light, Rosé Pine Dawn, Everforest Light and Catppuccin Latte; Dark, Catppuccin Frappé, Macchiato and Mocha, Adventure Time, Gruvbox Dark, Everforest Dark and Graphite. "Match system" uses your chosen light and dark theme. Every theme is tested for text contrast (WCAG AA), and the newer ones also for telling the status colours apart with red-green or blue-yellow colour blindness.
+
+### 11. Weather (optional)
 
 Settings, Weather: turn it on, search for your city or postal code, and pick the units. The forecast appears at the top of **Today** on the home page. The server fetches it from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, no key), so the container needs outbound HTTPS to `api.open-meteo.com` and `geocoding-api.open-meteo.com`.
 
-**Severe weather alerts (US only):** in the same panel, pick "Severe and extreme" or "Moderate, severe and extreme". The server checks the [National Weather Service](https://www.weather.gov/documentation/services-web-api) for your location every 5 minutes, shows active alerts at the top of Today, and sends each new alert once to your phone through Pushover (set up in step 10; alerts still show in Today without it). Needs outbound HTTPS to `api.weather.gov`.
+**Severe weather alerts (US only):** in the same panel, pick "Severe and extreme" or "Moderate, severe and extreme". The server checks the [National Weather Service](https://www.weather.gov/documentation/services-web-api) for your location every 5 minutes, shows active alerts at the top of Today, and sends each new alert once to your phone through Pushover (set up in step 12; alerts still show in Today without it). Needs outbound HTTPS to `api.weather.gov`.
 
-### 10. Phone alerts for service outages (optional)
+### 12. Phone alerts for service outages (optional)
 
 Webfront can notify your phone through [Pushover](https://pushover.net) when a service bookmark goes down and when it recovers. In Pushover, create an application (any name, e.g. "Webfront") to get an API token, and copy your user key from the Pushover dashboard. Enter both in Settings, Notifications, turn alerts on, save, and press **Send test**. A service counts as down after two failed checks in a row; alerts fire once per change, several services failing together produce one message, and nothing is sent for services that were already down when they were first checked. The container needs outbound HTTPS to `api.pushover.net`.
 

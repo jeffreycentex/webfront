@@ -230,7 +230,12 @@ describe('FinanceGate', () => {
   it('offers the password right away when a passkey is required but the account has none', async () => {
     await setSetting(financeSettings.requirePasskey.key, true);
     renderGate();
-    expect(await screen.findByLabelText('Password')).toBeInTheDocument();
+    // The setting loads asynchronously (the first frame uses the default); wait for the
+    // passkey check that only runs once "Require passkey" is known to be on.
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([u]) => u === '/api/auth/passkeys')).toBe(true),
+    );
+    await waitFor(() => expect(screen.getByLabelText('Password')).toBeInTheDocument());
   });
 
   it('shows the password anyway when the account turns out to have no passkeys', async () => {
