@@ -78,6 +78,62 @@ export const THEMES = [
     chrome: '#1f1d45',
     swatch: ['#2c284c', '#1997c6', '#4ab118', '#efc11a', '#fc5f5a'],
   },
+  {
+    id: 'paper',
+    name: 'Paper',
+    mode: 'light',
+    chrome: '#ede5d9',
+    swatch: ['#f6f0e7', '#39489e', '#21763c', '#da950b', '#c83b32'],
+  },
+  {
+    id: 'solarized-light',
+    name: 'Solarized Light',
+    mode: 'light',
+    chrome: '#eee8d5',
+    swatch: ['#fbf4e1', '#1f74b0', '#2aa198', '#b58900', '#c8302d'],
+  },
+  {
+    id: 'gruvbox-light',
+    name: 'Gruvbox Light',
+    mode: 'light',
+    chrome: '#f2e5bc',
+    swatch: ['#fbf1c7', '#076678', '#79740e', '#d79921', '#9d0006'],
+  },
+  {
+    id: 'rose-pine-dawn',
+    name: 'Rosé Pine Dawn',
+    mode: 'light',
+    chrome: '#f2e9e1',
+    swatch: ['#faf4ed', '#6a5089', '#56949f', '#ea9d34', '#a3536b'],
+  },
+  {
+    id: 'everforest-light',
+    name: 'Everforest Light',
+    mode: 'light',
+    chrome: '#eae4ca',
+    swatch: ['#f3ead3', '#2f6f92', '#5f6e00', '#dfa000', '#c93a37'],
+  },
+  {
+    id: 'gruvbox-dark',
+    name: 'Gruvbox Dark',
+    mode: 'dark',
+    chrome: '#1d2021',
+    swatch: ['#282828', '#83a598', '#8ec07c', '#fabd2f', '#fb4934'],
+  },
+  {
+    id: 'everforest-dark',
+    name: 'Everforest Dark',
+    mode: 'dark',
+    chrome: '#272e33',
+    swatch: ['#2d353b', '#7fbbb3', '#7b9940', '#dbbc7f', '#e67e80'],
+  },
+  {
+    id: 'graphite',
+    name: 'Graphite',
+    mode: 'dark',
+    chrome: '#161616',
+    swatch: ['#1e1e1e', '#b699eb', '#5bbe62', '#f4c855', '#e9504d'],
+  },
 ] as const satisfies readonly ThemeDef[];
 
 export type ThemeId = (typeof THEMES)[number]['id'];
