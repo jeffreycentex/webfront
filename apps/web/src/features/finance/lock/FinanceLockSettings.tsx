@@ -81,7 +81,7 @@ export default function FinanceLockSettings() {
       </p>
       <div>
         <Button size="sm" disabled={!lock.unlocked} onClick={() => lock.lock()}>
-          Lock now
+          Lock Finance now
         </Button>
       </div>
     </div>

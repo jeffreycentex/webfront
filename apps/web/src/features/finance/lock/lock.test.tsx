@@ -317,8 +317,8 @@ describe('FinanceLockSettings', () => {
     await userEvent.selectOptions(select, '15');
     await waitFor(() => expect(getFinanceRelockMinutes()).toBe(15));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Lock now' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lock Finance now' }));
     expect(isFinanceUnlocked()).toBe(false);
-    expect(screen.getByRole('button', { name: 'Lock now' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Lock Finance now' })).toBeDisabled();
   });
 });

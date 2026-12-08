@@ -44,7 +44,9 @@ const financePage = (page: Page) => page.getByRole('heading', { name: 'Finance',
 
 async function lockNow(page: Page) {
   await goTo(page, 'Settings');
-  await page.getByRole('button', { name: 'Lock now' }).last().click();
+  // Settings also has "Lock now" for the whole app (Security on this device); use the Finance
+  // panel's own button, which loads lazily.
+  await page.locator('#panel-finance').getByRole('button', { name: 'Lock Finance now' }).click();
   await goTo(page, 'Finance');
 }
 
