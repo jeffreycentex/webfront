@@ -48,6 +48,7 @@ export const DASHBOARD_SECTION_IDS = [
   'tasks',
   'shopping',
   'wiki',
+  'mileage',
 ] as const;
 
 /* ---------------------------------------------------------------- web search engines */

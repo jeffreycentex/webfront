@@ -28,6 +28,7 @@ export {
   type TextareaProps,
 } from './Field';
 export { Panel, type PanelProps } from './Panel';
+export { PeriodNav, type PeriodNavProps } from './PeriodNav';
 export {
   Badge,
   ColourDot,

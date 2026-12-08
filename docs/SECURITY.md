@@ -44,6 +44,22 @@ accepted.
   the notifier. Notified alert ids are kept in `meta` (`weather.alerts.seen`) until a day after
   they end, so restarts and updates do not repeat them.
 
+- **Finance lock (step-up).** `POST /api/auth/step-up/options`, `/verify` and `/password`
+  re-check the signed-in owner with a passkey (`userVerification: required`; challenge bound to
+  the session, single use, 2-minute expiry, held in server memory) or the account password
+  (Argon2), rate-limited like sign-in. They create no session and grant nothing server-side:
+  the result only unlocks the Finance screen in that tab (memory only). The lock is **not a
+  security boundary for the data**: expenses sync to every signed-in device and sit
+  unencrypted in IndexedDB and SQLite like all other records, and the JSON export includes
+  them. It keeps Finance off the screen, out of search, the command palette and Recently
+  deleted until unlocked, and relocks on idle, hidden tab, app lock and sign-out.
+  "Require passkey" is a preference, not an enforced policy: the password stays available
+  when the account has no passkeys, the browser cannot use them, or the device is offline,
+  and `/step-up/password` does not check the setting, so the owner can never lock
+  themselves out. Step-up password failures count against the sign-in rate limiter.
+- **CSV exports** are generated in the browser. Text cells that start with `=`, `+`, `-`, `@`,
+  tab or CR are prefixed with `'` (formula injection); plain numbers are written as numbers.
+
 ## What was reviewed
 
 | Area                     | Files                                                                                    | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |

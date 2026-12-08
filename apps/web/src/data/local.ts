@@ -335,6 +335,31 @@ export class LocalStore {
     return (await this.getMeta<number>('cursor')) ?? 0;
   }
 
+  /**
+   * Before syncing: make sure earlier pulls covered every collection this build knows. An older
+   * build skips records of collections it does not know while its cursor moves past them, so
+   * after an update that adds collections (or on a replica that predates this check) the
+   * replica pulls everything again once. Re-applying records it already has changes nothing,
+   * and the outbox is untouched. Returns true when the cursor was reset.
+   */
+  async coverNewCollections(): Promise<boolean> {
+    const names = listCollections()
+      .map((c) => c.name)
+      .sort();
+    return this.db.transaction('rw', [META], async () => {
+      const cursor = (await this.getMeta<number>('cursor')) ?? 0;
+      const covered = await this.getMeta<string[]>('pulledCollections');
+      const complete = Array.isArray(covered) && names.every((n) => covered.includes(n));
+      if (cursor > 0 && !complete) {
+        await this.setMeta('cursor', 0);
+        await this.setMeta('pulledCollections', names);
+        return true;
+      }
+      if (!complete) await this.setMeta('pulledCollections', names);
+      return false;
+    });
+  }
+
   async knownServerId(): Promise<string | null> {
     return (await this.getMeta<string>('serverId')) ?? null;
   }

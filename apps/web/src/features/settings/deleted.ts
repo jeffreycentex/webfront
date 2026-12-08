@@ -22,6 +22,9 @@ export const DELETED_TYPES = [
   'shoppingLists',
   'wikiPages',
   'calendarFeeds',
+  'expenses',
+  'mileageTrips',
+  'mileageRoutes',
 ] as const;
 export type DeletedType = (typeof DELETED_TYPES)[number];
 
@@ -33,7 +36,13 @@ export const TYPE_LABELS: Record<DeletedType, { singular: string; plural: string
   shoppingLists: { singular: 'Shopping list', plural: 'Shopping lists' },
   wikiPages: { singular: 'Wiki page', plural: 'Wiki pages' },
   calendarFeeds: { singular: 'Calendar feed', plural: 'Calendar feeds' },
+  expenses: { singular: 'Expense', plural: 'Expenses' },
+  mileageTrips: { singular: 'Trip', plural: 'Mileage trips' },
+  mileageRoutes: { singular: 'Saved route', plural: 'Saved routes' },
 };
+
+/** Types shown only while Finance is unlocked (the Finance screen lock hides them). */
+export const LOCKED_TYPES: ReadonlySet<DeletedType> = new Set(['expenses']);
 
 /** Records deleted within this long of their parent's deletion count as "deleted with it". */
 export const COMPANION_WINDOW_MS = 60_000;
@@ -93,8 +102,16 @@ function host(url: string): string | null {
   }
 }
 
-/** Every tombstoned record of the shown collections, newest deletion first. */
-export async function loadDeleted(db: DataReader): Promise<DeletedRow[]> {
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+/**
+ * Every tombstoned record of the shown collections, newest deletion first. Expenses are only
+ * read when `financeUnlocked` (the Finance screen lock hides them everywhere else).
+ */
+export async function loadDeleted(
+  db: DataReader,
+  options: { financeUnlocked?: boolean } = {},
+): Promise<DeletedRow[]> {
   const all = { includeDeleted: true } as const;
   const gone = { includeDeleted: true, filter: (r: { deleted: boolean }) => r.deleted } as const;
   const [bookmarks, categories, postits, tasks, lists, pages, feeds] = await Promise.all([
@@ -105,6 +122,11 @@ export async function loadDeleted(db: DataReader): Promise<DeletedRow[]> {
     db.list('shoppingLists', gone),
     db.list('wikiPages', all),
     db.list('calendarFeeds', gone),
+  ]);
+  const [expenses, trips, routes] = await Promise.all([
+    options.financeUnlocked ? db.list('expenses', gone) : Promise.resolve([]),
+    db.list('mileageTrips', gone),
+    db.list('mileageRoutes', gone),
   ]);
   const catById = new Map(categories.map((c) => [c.id, c]));
   const pageById = new Map(pages.map((p) => [p.id, p]));
@@ -167,6 +189,14 @@ export async function loadDeleted(db: DataReader): Promise<DeletedRow[]> {
     add('wikiPages', p, p.title, parent ? `in ${parent.title}` : null, companions);
   }
   for (const f of feeds) add('calendarFeeds', f, f.name, host(f.url));
+  for (const e of expenses) {
+    add('expenses', e, e.what, `${e.date} · ${usd.format(e.amountCents / 100)}`);
+  }
+  for (const t of trips) {
+    const route = [t.from, t.to].filter(Boolean).join(' → ');
+    add('mileageTrips', t, route || t.purpose || 'Trip', `${t.date} · ${t.miles} mi`);
+  }
+  for (const r of routes) add('mileageRoutes', r, r.name, `${r.miles} mi`);
 
   return rows.sort((a, b) => b.deletedAt - a.deletedAt || a.title.localeCompare(b.title));
 }

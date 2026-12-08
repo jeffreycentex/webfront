@@ -2,6 +2,27 @@
 
 Notable changes to Webfront. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Webfront is not versioned yet, so entries are grouped by date.
 
+## 2026-12-08
+
+### Added
+
+- **Finance (expenses).** Receipts typed in by hand (what, when, where, amount in US dollars, purpose, business expense, category, notes) with month and year views, totals, a business-only filter, and monthly or yearly CSV export. Behind the **Finance lock**: a passkey (Face ID / Touch ID / Windows Hello) or the password unlocks it; it relocks after idle minutes, when the tab is hidden, and on sign-out, and nothing from Finance appears in search, the palette or Recently deleted while locked. New server endpoints `POST /api/auth/step-up/{options,verify,password}` check the owner again without creating a session. It is a screen lock, not encryption.
+- **Mileage.** Saved routes, one-tap trip logging (page and home-page panel), round trips, totals, optional reimbursement rate per year, and monthly or yearly CSV export.
+- **Eight themes.** Light themes that are not bright white (Paper, Solarized Light, Gruvbox Light, Rosé Pine Dawn, Everforest Light) and dark themes that are not blue (Gruvbox Dark, Everforest Dark, Graphite). The theme picker is grouped into Light and Dark. Theme tests now also simulate colour blindness (protanopia, deuteranopia, tritanopia) and check that status colours stay distinguishable; all new themes pass, and the older themes that do not are listed as known exceptions.
+- Recently deleted covers expenses (while unlocked), trips and saved routes.
+
+### Fixed
+
+- **Scrolling past the end of a page moved the whole app, sidebar included** (Safari rubber-banding, and in-page links such as the Settings section links scrolling the window). The window itself no longer scrolls while the app is shown; regression test added.
+- **Bookmark title typed while the page title was loading could merge with it** ("127.0.0.1My title"). While you are in the Title field, the fetched title is shown as the placeholder and used only if you leave the field empty. This also was the cause of the end-to-end sync test failing in CI.
+- A sync push refused because its security token was out of date (right after coming back online) now refreshes the session and retries instead of waiting for the next attempt.
+- CI end-to-end tests: the phone shopping test waits for sync before checking the page.
+
+### Changed
+
+- CSV amounts keep two decimals (`15.00`, `-4.50`) and stay numeric.
+- Dependabot no longer proposes `@types/node` major versions (the app targets Node 22).
+
 ## 2026-12-07
 
 ### Added

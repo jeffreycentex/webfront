@@ -39,7 +39,12 @@ async function serverRecords(page: Page, collection: string): Promise<Rec[]> {
     .map((r) => r.record);
 }
 
-async function serverRecord(page: Page, collection: string, where: (r: Rec) => boolean) {
+async function serverRecord(
+  page: Page,
+  collection: string,
+  where: (r: Rec) => boolean,
+  what = 'the expected record',
+) {
   let found: Rec | undefined;
   await expect
     .poll(
@@ -47,7 +52,7 @@ async function serverRecord(page: Page, collection: string, where: (r: Rec) => b
         found = (await serverRecords(page, collection)).find(where);
         return found !== undefined;
       },
-      { timeout: 30_000 },
+      { timeout: 30_000, message: `server never received ${collection}: ${what}` },
     )
     .toBe(true);
   return found!;
@@ -242,7 +247,7 @@ test('offline edits on one device and concurrent edits on another converge', asy
     ['tasks', 'title', `Offline task ${s}`],
     ['shoppingItems', 'name', `Offline item ${s}`],
   ] as const) {
-    await serverRecord(a.page, collection, (r) => r[field] === value);
+    await serverRecord(a.page, collection, (r) => r[field] === value, `${field} = ${value}`);
   }
 
   // Both devices show the converged state.

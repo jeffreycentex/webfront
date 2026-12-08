@@ -419,6 +419,456 @@
   --wf-pink-soft: #50365e;
 }
 
+/* ===== Off-white light themes and non-blue dark themes (December 2026). ===== */
+
+/* Paper (light): warm off-white, brown ink. Own design. */
+[data-theme='paper'] {
+  --wf-bg: #ede5d9;
+  --wf-surface: #f6f0e7;
+  --wf-surface-2: #e5ddd0;
+  --wf-surface-3: #dcd3c5;
+  --wf-line: #d8d0c3;
+  --wf-line-strong: #b4a99a;
+  --wf-fg: #30241a;
+  --wf-fg-2: #52453a;
+  --wf-fg-3: #6a5e54;
+  --wf-accent: #39489e;
+  --wf-accent-hover: #2b368b;
+  --wf-accent-fg: #f8f5ee;
+  --wf-accent-soft: #d7d6de;
+  --wf-accent-text: #344c99;
+  --wf-ok: #21763c;
+  --wf-ok-soft: #d9dfce;
+  --wf-ok-text: #195c2e;
+  --wf-warn: #da950b;
+  --wf-warn-soft: #f3e4ce;
+  --wf-warn-text: #804d0c;
+  --wf-bad: #c83b32;
+  --wf-bad-soft: #f3d8cd;
+  --wf-bad-text: #9e231e;
+  --wf-overlay: rgb(44 30 19 / 0.4);
+  --wf-shadow: 0 1px 2px rgb(44 30 19 / 0.08), 0 6px 24px -4px rgb(44 30 19 / 0.18);
+  --wf-shadow-sm: 0 1px 2px rgb(44 30 19 / 0.1);
+  color-scheme: light;
+
+  --wf-red: #c8443a;
+  --wf-red-soft: #f3d7cc;
+  --wf-orange: #c46016;
+  --wf-orange-soft: #f1dbca;
+  --wf-amber: #bf7b00;
+  --wf-amber-soft: #eedeca;
+  --wf-yellow: #af8f15;
+  --wf-yellow-soft: #ebe1cc;
+  --wf-lime: #6f8d2a;
+  --wf-lime-soft: #e1e1cc;
+  --wf-green: #33854a;
+  --wf-green-soft: #d9e0ce;
+  --wf-teal: #1b8278;
+  --wf-teal-soft: #d8dfd6;
+  --wf-cyan: #29889c;
+  --wf-cyan-soft: #d9e0dc;
+  --wf-blue: #346aac;
+  --wf-blue-soft: #d8dcdf;
+  --wf-indigo: #5658ab;
+  --wf-indigo-soft: #dcd9e0;
+  --wf-violet: #7b52a4;
+  --wf-violet-soft: #e2d8de;
+  --wf-pink: #b94f87;
+  --wf-pink-soft: #efd8d8;
+}
+
+/* Solarized Light (light). Palette: https://ethanschoonover.com/solarized/ (base2 page, base3 cards; text, accent and red darkened for AA; ok is cyan so it stays apart from red for colour-blind users) */
+[data-theme='solarized-light'] {
+  --wf-bg: #eee8d5;
+  --wf-surface: #fbf4e1;
+  --wf-surface-2: #e6dfca;
+  --wf-surface-3: #ddd6c1;
+  --wf-line: #ddd6c1;
+  --wf-line-strong: #93a1a1;
+  --wf-fg: #073642;
+  --wf-fg-2: #3f555c;
+  --wf-fg-3: #586e75;
+  --wf-accent: #1f74b0;
+  --wf-accent-hover: #00629d;
+  --wf-accent-fg: #fdf6e3;
+  --wf-accent-soft: #dbe1db;
+  --wf-accent-text: #1a659a;
+  --wf-ok: #2aa198;
+  --wf-ok-soft: #e1e8d7;
+  --wf-ok-text: #1f6f69;
+  --wf-warn: #b58900;
+  --wf-warn-soft: #f1e5c7;
+  --wf-warn-text: #7a5a00;
+  --wf-bad: #c8302d;
+  --wf-bad-soft: #f8dac7;
+  --wf-bad-text: #b02a27;
+  --wf-overlay: rgb(7 54 66 / 0.4);
+  --wf-shadow: 0 1px 2px rgb(7 54 66 / 0.08), 0 6px 24px -4px rgb(7 54 66 / 0.18);
+  --wf-shadow-sm: 0 1px 2px rgb(7 54 66 / 0.1);
+  color-scheme: light;
+
+  --wf-red: #dc322f;
+  --wf-red-soft: #fbdac6;
+  --wf-orange: #cb4b16;
+  --wf-orange-soft: #f7dcc4;
+  --wf-amber: #c27100;
+  --wf-amber-soft: #f4e0c5;
+  --wf-yellow: #b58900;
+  --wf-yellow-soft: #f0e4c6;
+  --wf-lime: #859900;
+  --wf-lime-soft: #e8e6c5;
+  --wf-green: #5f9a2c;
+  --wf-green-soft: #e3e7c7;
+  --wf-teal: #2aa198;
+  --wf-teal-soft: #e0e8d6;
+  --wf-cyan: #2a9fc7;
+  --wf-cyan-soft: #e0e8de;
+  --wf-blue: #268bd2;
+  --wf-blue-soft: #dee5e1;
+  --wf-indigo: #6c71c4;
+  --wf-indigo-soft: #e4e0de;
+  --wf-violet: #9058c2;
+  --wf-violet-soft: #eaddde;
+  --wf-pink: #d33682;
+  --wf-pink-soft: #f9dad2;
+}
+
+/* Gruvbox Light (light). Palette: https://github.com/morhetz/gruvbox (bg0_s page, bg0 cards, faded accents) */
+[data-theme='gruvbox-light'] {
+  --wf-bg: #f2e5bc;
+  --wf-surface: #fbf1c7;
+  --wf-surface-2: #ebdbb2;
+  --wf-surface-3: #e2d0a6;
+  --wf-line: #d5c4a1;
+  --wf-line-strong: #a89984;
+  --wf-fg: #3c3836;
+  --wf-fg-2: #504945;
+  --wf-fg-3: #665c54;
+  --wf-accent: #076678;
+  --wf-accent-hover: #005566;
+  --wf-accent-fg: #fbf1c7;
+  --wf-accent-soft: #d9dbbc;
+  --wf-accent-text: #076678;
+  --wf-ok: #79740e;
+  --wf-ok-soft: #e8dfaf;
+  --wf-ok-text: #5f5b0a;
+  --wf-warn: #d79921;
+  --wf-warn-soft: #f6e5b3;
+  --wf-warn-text: #8a5310;
+  --wf-bad: #9d0006;
+  --wf-bad-soft: #f1d3ac;
+  --wf-bad-text: #9d0006;
+  --wf-overlay: rgb(60 56 54 / 0.4);
+  --wf-shadow: 0 1px 2px rgb(60 56 54 / 0.08), 0 6px 24px -4px rgb(60 56 54 / 0.18);
+  --wf-shadow-sm: 0 1px 2px rgb(60 56 54 / 0.1);
+  color-scheme: light;
+
+  --wf-red: #cc241d;
+  --wf-red-soft: #f8d5ae;
+  --wf-orange: #d65d0e;
+  --wf-orange-soft: #f8dbae;
+  --wf-amber: #b57614;
+  --wf-amber-soft: #f1deaf;
+  --wf-yellow: #c88d1a;
+  --wf-yellow-soft: #f4e2b0;
+  --wf-lime: #98971a;
+  --wf-lime-soft: #ebe3b0;
+  --wf-green: #79740e;
+  --wf-green-soft: #e6ddad;
+  --wf-teal: #427b58;
+  --wf-teal-soft: #dfdfb5;
+  --wf-cyan: #689d6a;
+  --wf-cyan-soft: #e5e4b8;
+  --wf-blue: #458588;
+  --wf-blue-soft: #e0e0be;
+  --wf-indigo: #076678;
+  --wf-indigo-soft: #d9dbbc;
+  --wf-violet: #8f3f71;
+  --wf-violet-soft: #ecd5ba;
+  --wf-pink: #b16286;
+  --wf-pink-soft: #f1dbbd;
+}
+
+/* Rosé Pine Dawn (light). Palette: https://rosepinetheme.com/palette (overlay page, base cards; text, iris and love darkened for AA; ok is foam / pine, Rosé Pine has no green) */
+[data-theme='rose-pine-dawn'] {
+  --wf-bg: #f2e9e1;
+  --wf-surface: #faf4ed;
+  --wf-surface-2: #ebe2da;
+  --wf-surface-3: #e4dad3;
+  --wf-line: #dfdad9;
+  --wf-line-strong: #cecacd;
+  --wf-fg: #575279;
+  --wf-fg-2: #5f5a7d;
+  --wf-fg-3: #7a7590;
+  --wf-accent: #6a5089;
+  --wf-accent-hover: #593f77;
+  --wf-accent-fg: #faf4ed;
+  --wf-accent-soft: #e3dade;
+  --wf-accent-text: #644a84;
+  --wf-ok: #56949f;
+  --wf-ok-soft: #e3e6e2;
+  --wf-ok-text: #286983;
+  --wf-warn: #ea9d34;
+  --wf-warn-soft: #f9e8d6;
+  --wf-warn-text: #85540f;
+  --wf-bad: #a3536b;
+  --wf-bad-soft: #efddda;
+  --wf-bad-text: #94475f;
+  --wf-overlay: rgb(87 82 121 / 0.4);
+  --wf-shadow: 0 1px 2px rgb(87 82 121 / 0.08), 0 6px 24px -4px rgb(87 82 121 / 0.18);
+  --wf-shadow-sm: 0 1px 2px rgb(87 82 121 / 0.1);
+  color-scheme: light;
+
+  --wf-red: #b4637a;
+  --wf-red-soft: #f1dedb;
+  --wf-orange: #d7827e;
+  --wf-orange-soft: #f6e3dc;
+  --wf-amber: #d08a2a;
+  --wf-amber-soft: #f4e4d2;
+  --wf-yellow: #c49530;
+  --wf-yellow-soft: #f2e6d3;
+  --wf-lime: #8d9a4c;
+  --wf-lime-soft: #e9e6d5;
+  --wf-green: #5d8a62;
+  --wf-green-soft: #e2e4d7;
+  --wf-teal: #56949f;
+  --wf-teal-soft: #e1e5e1;
+  --wf-cyan: #4f8fb0;
+  --wf-cyan-soft: #e0e5e4;
+  --wf-blue: #286983;
+  --wf-blue-soft: #dadedd;
+  --wf-indigo: #6a6fa8;
+  --wf-indigo-soft: #e3dfe3;
+  --wf-violet: #907aa9;
+  --wf-violet-soft: #e9e1e3;
+  --wf-pink: #c4789f;
+  --wf-pink-soft: #f3e1e1;
+}
+
+/* Everforest Light (light, soft contrast). Palette: https://github.com/sainnhe/everforest (text and status darkened for AA) */
+[data-theme='everforest-light'] {
+  --wf-bg: #eae4ca;
+  --wf-surface: #f3ead3;
+  --wf-surface-2: #e5dfc5;
+  --wf-surface-3: #ddd8be;
+  --wf-line: #d8d3ba;
+  --wf-line-strong: #b9c0ab;
+  --wf-fg: #4a565d;
+  --wf-fg-2: #55626a;
+  --wf-fg-3: #6c7a70;
+  --wf-accent: #2f6f92;
+  --wf-accent-hover: #1b5e80;
+  --wf-accent-fg: #fdf6e3;
+  --wf-accent-soft: #d6d7ca;
+  --wf-accent-text: #285f7d;
+  --wf-ok: #5f6e00;
+  --wf-ok-soft: #ddd8b8;
+  --wf-ok-text: #4f5c00;
+  --wf-warn: #dfa000;
+  --wf-warn-soft: #f1e0bd;
+  --wf-warn-text: #765300;
+  --wf-bad: #c93a37;
+  --wf-bad-soft: #f1d3bc;
+  --wf-bad-text: #a82e2b;
+  --wf-overlay: rgb(92 106 114 / 0.4);
+  --wf-shadow: 0 1px 2px rgb(92 106 114 / 0.08), 0 6px 24px -4px rgb(92 106 114 / 0.18);
+  --wf-shadow-sm: 0 1px 2px rgb(92 106 114 / 0.1);
+  color-scheme: light;
+
+  --wf-red: #f85552;
+  --wf-red-soft: #f8d6bf;
+  --wf-orange: #f57d26;
+  --wf-orange-soft: #f6dbbc;
+  --wf-amber: #d08500;
+  --wf-amber-soft: #efdbba;
+  --wf-yellow: #c49000;
+  --wf-yellow-soft: #ecddba;
+  --wf-lime: #8da101;
+  --wf-lime-soft: #e3dfba;
+  --wf-green: #5da111;
+  --wf-green-soft: #dddfba;
+  --wf-teal: #35a77c;
+  --wf-teal-soft: #dae0c5;
+  --wf-cyan: #3a9dbd;
+  --wf-cyan-soft: #dadfd1;
+  --wf-blue: #3a94c5;
+  --wf-blue-soft: #d9ddd2;
+  --wf-indigo: #6c82cc;
+  --wf-indigo-soft: #dedbd4;
+  --wf-violet: #b16ec0;
+  --wf-violet-soft: #e9d8d1;
+  --wf-pink: #df69ba;
+  --wf-pink-soft: #f2d8d0;
+}
+
+/* Gruvbox Dark (dark). Palette: https://github.com/morhetz/gruvbox (bg0_h page, bg0 cards, bright accents; ok is aqua so it stays apart from red for colour-blind users) */
+[data-theme='gruvbox-dark'] {
+  --wf-bg: #1d2021;
+  --wf-surface: #282828;
+  --wf-surface-2: #32302f;
+  --wf-surface-3: #3c3836;
+  --wf-line: #3c3836;
+  --wf-line-strong: #665c54;
+  --wf-fg: #ebdbb2;
+  --wf-fg-2: #d5c4a1;
+  --wf-fg-3: #bdae93;
+  --wf-accent: #83a598;
+  --wf-accent-hover: #95b8ab;
+  --wf-accent-fg: #1d2021;
+  --wf-accent-soft: #3b413e;
+  --wf-accent-text: #9dbcae;
+  --wf-ok: #8ec07c;
+  --wf-ok-soft: #3b4338;
+  --wf-ok-text: #8ec07c;
+  --wf-warn: #fabd2f;
+  --wf-warn-soft: #4d4331;
+  --wf-warn-text: #fabd2f;
+  --wf-bad: #fb4934;
+  --wf-bad-soft: #50332e;
+  --wf-bad-text: #fe9a8c;
+  --wf-overlay: rgb(13 14 14 / 0.62);
+  --wf-shadow: 0 1px 2px rgb(13 14 14 / 0.4), 0 8px 28px -4px rgb(13 14 14 / 0.55);
+  --wf-shadow-sm: 0 1px 2px rgb(13 14 14 / 0.4);
+  color-scheme: dark;
+
+  --wf-red: #fb4934;
+  --wf-red-soft: #50332e;
+  --wf-orange: #fe8019;
+  --wf-orange-soft: #4f3a2d;
+  --wf-amber: #f5a623;
+  --wf-amber-soft: #4c3f2f;
+  --wf-yellow: #fabd2f;
+  --wf-yellow-soft: #4d4331;
+  --wf-lime: #b8bb26;
+  --wf-lime-soft: #41432f;
+  --wf-green: #98971a;
+  --wf-green-soft: #3c3d2c;
+  --wf-teal: #8ec07c;
+  --wf-teal-soft: #3b4338;
+  --wf-cyan: #7fb8a8;
+  --wf-cyan-soft: #39423f;
+  --wf-blue: #83a598;
+  --wf-blue-soft: #393f3c;
+  --wf-indigo: #8c9ac8;
+  --wf-indigo-soft: #3a3d45;
+  --wf-violet: #b48ead;
+  --wf-violet-soft: #413b40;
+  --wf-pink: #d3869b;
+  --wf-pink-soft: #473a3d;
+}
+
+/* Everforest Dark. Palette: https://github.com/sainnhe/everforest (bg0 hard page, bg0 medium cards; ok marker darkened for colour-blind separation) */
+[data-theme='everforest-dark'] {
+  --wf-bg: #272e33;
+  --wf-surface: #2d353b;
+  --wf-surface-2: #343f44;
+  --wf-surface-3: #3d484d;
+  --wf-line: #3d484d;
+  --wf-line-strong: #56635f;
+  --wf-fg: #d3c6aa;
+  --wf-fg-2: #c5b99d;
+  --wf-fg-3: #9da9a0;
+  --wf-accent: #7fbbb3;
+  --wf-accent-hover: #92cec6;
+  --wf-accent-fg: #232a2e;
+  --wf-accent-soft: #3e5053;
+  --wf-accent-text: #93c9c1;
+  --wf-ok: #7b9940;
+  --wf-ok-soft: #3b483f;
+  --wf-ok-text: #a7c080;
+  --wf-warn: #dbbc7f;
+  --wf-warn-soft: #4c4e49;
+  --wf-warn-text: #dbbc7f;
+  --wf-bad: #e67e80;
+  --wf-bad-soft: #504449;
+  --wf-bad-text: #f0a3a4;
+  --wf-overlay: rgb(21 26 29 / 0.62);
+  --wf-shadow: 0 1px 2px rgb(21 26 29 / 0.4), 0 8px 28px -4px rgb(21 26 29 / 0.55);
+  --wf-shadow-sm: 0 1px 2px rgb(21 26 29 / 0.4);
+  color-scheme: dark;
+
+  --wf-red: #e67e80;
+  --wf-red-soft: #504449;
+  --wf-orange: #e69875;
+  --wf-orange-soft: #4f4847;
+  --wf-amber: #e0a96f;
+  --wf-amber-soft: #4e4b47;
+  --wf-yellow: #dbbc7f;
+  --wf-yellow-soft: #4c4e49;
+  --wf-lime: #bfc47a;
+  --wf-lime-soft: #474f49;
+  --wf-green: #a7c080;
+  --wf-green-soft: #434e49;
+  --wf-teal: #83c092;
+  --wf-teal-soft: #3d4e4c;
+  --wf-cyan: #7fbbb3;
+  --wf-cyan-soft: #3d4d51;
+  --wf-blue: #7fa7c9;
+  --wf-blue-soft: #3c4a55;
+  --wf-indigo: #9aa4d6;
+  --wf-indigo-soft: #414957;
+  --wf-violet: #c8a2d6;
+  --wf-violet-soft: #494957;
+  --wf-pink: #d699b6;
+  --wf-pink-soft: #4c4852;
+}
+
+/* Graphite (dark): neutral grey, no tint. Own design. */
+[data-theme='graphite'] {
+  --wf-bg: #161616;
+  --wf-surface: #1e1e1e;
+  --wf-surface-2: #282828;
+  --wf-surface-3: #303030;
+  --wf-line: #333333;
+  --wf-line-strong: #505050;
+  --wf-fg: #e8e8e8;
+  --wf-fg-2: #bebebe;
+  --wf-fg-3: #989898;
+  --wf-accent: #b699eb;
+  --wf-accent-hover: #c9acff;
+  --wf-accent-fg: #121212;
+  --wf-accent-soft: #3b3745;
+  --wf-accent-text: #cdb7f6;
+  --wf-ok: #5bbe62;
+  --wf-ok-soft: #2c3a2c;
+  --wf-ok-text: #81d584;
+  --wf-warn: #f4c855;
+  --wf-warn-soft: #433c2c;
+  --wf-warn-text: #f5d073;
+  --wf-bad: #e9504d;
+  --wf-bad-soft: #432a28;
+  --wf-bad-text: #f98f87;
+  --wf-overlay: rgb(2 2 2 / 0.62);
+  --wf-shadow: 0 1px 2px rgb(2 2 2 / 0.4), 0 8px 28px -4px rgb(2 2 2 / 0.55);
+  --wf-shadow-sm: 0 1px 2px rgb(2 2 2 / 0.4);
+  color-scheme: dark;
+
+  --wf-red: #f2716a;
+  --wf-red-soft: #442f2d;
+  --wf-orange: #f08e54;
+  --wf-orange-soft: #43332a;
+  --wf-amber: #e8aa4e;
+  --wf-amber-soft: #41372a;
+  --wf-yellow: #e5c95e;
+  --wf-yellow-soft: #403c2d;
+  --wf-lime: #a8ce5a;
+  --wf-lime-soft: #363d2c;
+  --wf-green: #53be70;
+  --wf-green-soft: #2b3a2e;
+  --wf-teal: #4bc1ad;
+  --wf-teal-soft: #2b3b37;
+  --wf-cyan: #49c4d8;
+  --wf-cyan-soft: #2b3b3e;
+  --wf-blue: #6fa7ee;
+  --wf-blue-soft: #2e3742;
+  --wf-indigo: #9095e8;
+  --wf-indigo-soft: #323441;
+  --wf-violet: #b88fe6;
+  --wf-violet-soft: #393341;
+  --wf-pink: #ec84b7;
+  --wf-pink-soft: #423139;
+}
+
 :root {
   font-size: 13px;
   /* Control and row heights. Compact on desktop, finger-sized on phones. */
@@ -514,6 +964,28 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
+  }
+  /*
+   * While the app shell is mounted (Layout adds .app-shell to <html>), the document itself never
+   * scrolls: only <main> and the sidebar do. Safari reads overscroll-behavior from <html> (the
+   * viewport), not <body>, so without this a scroll that runs past the end of <main> rubber-bands
+   * the whole window, sidebar included. Bare pages (sign-in, /capture) keep normal scrolling.
+   */
+  html.app-shell {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  /*
+   * A fixed body gives the document nothing to scroll, so an in-page link (#hash),
+   * scrollIntoView() or focus() cannot scroll the window either (overflow: hidden alone still
+   * allows programmatic scrolling); `clip` makes the body itself unscrollable too.
+   */
+  html.app-shell body {
+    position: fixed;
+    inset: 0;
+    overflow: clip;
+    overscroll-behavior: none;
   }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']),

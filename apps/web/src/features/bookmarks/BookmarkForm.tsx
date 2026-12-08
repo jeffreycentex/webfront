@@ -127,6 +127,12 @@ function FormBody({
   const [saving, setSaving] = useState(false);
   const titleTouched = useRef(Boolean(bookmark) || Boolean(defaults?.title));
   const lastFetched = useRef<string | null>(null);
+  /** The title field: an autofilled title never goes into it while it has focus. */
+  const titleInput = useRef<HTMLInputElement | null>(null);
+  /** A fetched title held back because the user was in the title field: placeholder for now. */
+  const [held, setHeld] = useState<{ url: string; title: string } | null>(null);
+  /** The held-back title, only while the address is still the one it was fetched for. */
+  const suggested = held && normaliseUrl(s.url) === held.url ? held.title : null;
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setS((p) => ({ ...p, [k]: v }));
   const options = useMemo(() => categoryOptions(categories), [categories]);
   const suggestions = useMemo(() => allTags(bookmarks), [bookmarks]);
@@ -139,7 +145,15 @@ function FormBody({
     setFetching(true);
     const title = await resolveTitle(url, online);
     setFetching(false);
-    if (!titleTouched.current) setS((p) => (normaliseUrl(p.url) === url ? { ...p, title } : p));
+    if (titleTouched.current) return;
+    // Never write into the field under the user's cursor (their typing would merge with it):
+    // while it has focus, offer the title as the placeholder; it is used if the field is left
+    // empty, and filled in when the field loses focus still empty.
+    if (titleInput.current && document.activeElement === titleInput.current) {
+      setHeld({ url, title });
+      return;
+    }
+    setS((p) => (normaliseUrl(p.url) === url && p.title.trim() === '' ? { ...p, title } : p));
   };
 
   useEffect(() => {
@@ -152,7 +166,7 @@ function FormBody({
     setError(null);
     const url = normaliseUrl(s.url);
     if (!url) return setError('Enter a valid http(s) address.');
-    const title = s.title.trim() || (await resolveTitle(url, false));
+    const title = s.title.trim() || suggested || (await resolveTitle(url, false));
     let serviceCheck: ServiceCheck | null = null;
     if (s.isService) {
       try {
@@ -238,7 +252,10 @@ function FormBody({
               autoComplete="off"
               placeholder="https://example.com"
               value={s.url}
-              onChange={(e) => set('url', e.target.value)}
+              onChange={(e) => {
+                set('url', e.target.value);
+                setHeld(null);
+              }}
               onBlur={(e) => void autofill(e.target.value)}
               onPaste={(e) => {
                 const text = e.clipboardData.getData('text');
@@ -259,7 +276,15 @@ function FormBody({
             <Input
               {...p}
               value={s.title}
-              placeholder={s.url ? hostOf(normaliseUrl(s.url) ?? s.url) : 'Page title'}
+              placeholder={
+                suggested ?? (s.url ? hostOf(normaliseUrl(s.url) ?? s.url) : 'Page title')
+              }
+              onBlur={() => {
+                if (suggested && !titleTouched.current && s.title.trim() === '') {
+                  set('title', suggested);
+                }
+              }}
+              ref={titleInput}
               onChange={(e) => {
                 titleTouched.current = true;
                 set('title', e.target.value);

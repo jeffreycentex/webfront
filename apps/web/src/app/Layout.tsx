@@ -61,6 +61,13 @@ export function Layout() {
   });
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
+  // Only <main> and the sidebar scroll while the shell is mounted (see .app-shell in index.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('app-shell');
+    return () => root.classList.remove('app-shell');
+  }, []);
+
   // Settings changes the stored default in this tab and announces it with a `storage` event.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -163,7 +170,7 @@ export function Layout() {
       >
         Skip to content
       </a>
-      <div className="flex h-dvh overflow-hidden bg-bg">
+      <div className="flex h-dvh overflow-clip bg-bg">
         {!phone && <Sidebar nav={nav} collapsed={collapsed} onToggle={toggleSidebar} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Header
@@ -187,7 +194,7 @@ export function Layout() {
           <main
             id="main"
             tabIndex={-1}
-            className="scroll-thin min-h-0 flex-1 overflow-auto px-3 py-2.5 outline-none max-sm:px-2.5"
+            className="scroll-thin min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-2.5 outline-none max-sm:px-2.5"
           >
             <Outlet key={dataGeneration} />
           </main>

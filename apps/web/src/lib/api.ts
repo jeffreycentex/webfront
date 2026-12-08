@@ -1,4 +1,4 @@
-import { apiErrorSchema, CSRF_HEADER } from '@webfront/shared';
+import { apiErrorSchema, CSRF_HEADER, ERROR_CODES } from '@webfront/shared';
 import type { z } from 'zod';
 
 /**
@@ -32,6 +32,30 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): () 
   onUnauthorized = handler;
   return () => {
     if (onUnauthorized === handler) onUnauthorized = null;
+  };
+}
+
+/**
+ * Report a 401 on an auth route that the caller knows means "the session is gone" (the
+ * automatic handler skips /api/auth/ routes, where 401 can also mean a wrong password).
+ */
+export function notifyUnauthorized(path: string): void {
+  onUnauthorized?.(path);
+}
+
+type CsrfRefreshHandler = () => Promise<void>;
+let onCsrfFailed: CsrfRefreshHandler | null = null;
+
+/**
+ * Called when a mutation is refused with 403 `csrf_failed` (typically right after the device
+ * comes back online: the token is cleared while offline, and a sync push can race the session
+ * refresh that brings a new one). The handler refreshes the session (and so the token); the
+ * request is then retried once. Returns an unsubscribe function.
+ */
+export function setCsrfRefreshHandler(handler: CsrfRefreshHandler | null): () => void {
+  onCsrfFailed = handler;
+  return () => {
+    if (onCsrfFailed === handler) onCsrfFailed = null;
   };
 }
 
@@ -76,6 +100,26 @@ export interface ApiFetchOptions<S extends z.ZodType | undefined> {
 export async function apiFetch<S extends z.ZodType | undefined = undefined>(
   path: string,
   options: ApiFetchOptions<S> = {},
+): Promise<S extends z.ZodType ? z.output<S> : unknown> {
+  try {
+    return await apiFetchOnce(path, options);
+  } catch (err) {
+    const retry =
+      err instanceof ApiRequestError &&
+      err.status === 403 &&
+      err.code === ERROR_CODES.csrf &&
+      !path.startsWith('/api/auth/') &&
+      onCsrfFailed !== null;
+    if (!retry) throw err;
+    await onCsrfFailed!();
+    if (!csrfToken) throw err;
+    return apiFetchOnce(path, options);
+  }
+}
+
+async function apiFetchOnce<S extends z.ZodType | undefined = undefined>(
+  path: string,
+  options: ApiFetchOptions<S>,
 ): Promise<S extends z.ZodType ? z.output<S> : unknown> {
   const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
   const headers: Record<string, string> = { accept: 'application/json', ...options.headers };

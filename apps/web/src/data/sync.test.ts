@@ -347,6 +347,34 @@ describe('pull', () => {
     expect(b.engine.currentStatus.state).toBe('idle');
   });
 
+  it('an update that adds collections pulls once from 0, so records an older build skipped arrive', async () => {
+    const s = await server();
+    const a = client(s);
+    const trip = await a.local.put('mileageTrips', {
+      date: '2026-12-07',
+      from: 'New Braunfels',
+      to: 'Business Office',
+      miles: 32,
+    });
+    await sync(a);
+
+    // A replica on an older build: it pulled past the trip without storing it (unknown
+    // collection) and predates the coverage check (no `pulledCollections`).
+    const old = client(s);
+    await sync(old);
+    await old.engine.stop();
+    await old.local.db.table('mileageTrips').clear();
+    await old.local.db.table('_meta').delete('pulledCollections');
+    expect(await old.local.cursor()).toBeGreaterThan(0);
+
+    await sync(old); // the "updated" build starts
+    expect((await old.local.list('mileageTrips')).map((t) => t.id)).toEqual([trip.id]);
+
+    // Covered now: a restart does not pull everything again.
+    await old.engine.stop();
+    expect(await old.local.coverNewCollections()).toBe(false);
+  });
+
   it('skips invalid pulled records but still advances the cursor', async () => {
     const s = await server();
     const c = client(s);

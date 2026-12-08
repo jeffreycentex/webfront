@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { lazy, useState } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { put } from '@/data';
+import { isFinanceUnlocked, lockFinance, unlockFinance } from '@/lib/financeLock';
 import { FeatureRegistryProvider } from '../context';
 import { defineFeature, type SearchProvider } from '../types';
 import { DashboardPage } from './DashboardPage';
@@ -127,6 +128,33 @@ describe('SearchBar', () => {
     await screen.findByRole('option', { name: /^evil/ });
     await user.keyboard('{Enter}');
     expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it('drops Finance results as soon as Finance locks, while the box stays open', async () => {
+    const user = userEvent.setup();
+    const finance: SearchProvider = {
+      id: 'finance',
+      label: 'Finance',
+      search: async (q) =>
+        isFinanceUnlocked() && 'pharmacy'.includes(q)
+          ? [
+              {
+                id: 'e1',
+                title: 'Pharmacy',
+                subtitle: 'Dec 3 · $42.10',
+                href: '/finance',
+                score: 0.9,
+              },
+            ]
+          : [],
+    };
+    unlockFinance();
+    const { input } = renderBar([finance, provider('tasks', 'Tasks', [['pharmacy run', 0.4]])]);
+    await user.type(input, 'pharmacy');
+    expect(await screen.findByText('Dec 3 · $42.10')).toBeInTheDocument();
+    act(() => lockFinance());
+    await waitFor(() => expect(screen.queryByText('Dec 3 · $42.10')).toBeNull());
+    expect(screen.getByText('pharmacy run')).toBeInTheDocument();
   });
 
   it('Escape clears the text first', async () => {

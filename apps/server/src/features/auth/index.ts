@@ -10,6 +10,10 @@ import {
   passkeyRenameRequestSchema,
   passwordChangeRequestSchema,
   setupRequestSchema,
+  STEP_UP_API,
+  STEP_UP_ERRORS,
+  stepUpPasswordRequestSchema,
+  stepUpVerifyRequestSchema,
   type AuthMethod,
   type AuthStatusResponse,
   type OkResponse,
@@ -20,6 +24,8 @@ import {
   type RevokeOtherSessionsResponse,
   type SessionInfo,
   type SessionListResponse,
+  type StepUpOptionsResponse,
+  type StepUpResponse,
 } from '@webfront/shared';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -28,7 +34,12 @@ import { z } from 'zod';
 import type { App, AppContext, AppEnv } from '../../context.js';
 import { AppError, badRequest, notFound, unauthorized } from '../../http/errors.js';
 import { parseJson, parseParams } from '../../http/validate.js';
-import { PasskeyService, toPasskeyInfo, PASSKEY_CHALLENGE_TTL_MS } from './passkeys.js';
+import {
+  PasskeyService,
+  passkeyFailed,
+  toPasskeyInfo,
+  PASSKEY_CHALLENGE_TTL_MS,
+} from './passkeys.js';
 import { createPasswordHasher, DEFAULT_HASH_PARAMS, type PasswordHashParams } from './passwords.js';
 import { DEFAULT_LOGIN_LIMITS, LoginLimiter, type LoginLimiterOptions } from './rateLimit.js';
 import { clientIp, deviceLabel, fetchSiteAllowed, originAllowed } from './request.js';
@@ -123,10 +134,10 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
 
       const ipOf = (c: Context) => clientIp(c, config);
 
-      const rateLimited = (c: Context, waitMs: number) => {
+      const rateLimited = (c: Context, waitMs: number, what = 'sign-in') => {
         const seconds = Math.max(1, Math.ceil(waitMs / 1000));
         c.header('Retry-After', String(seconds));
-        log.warn('sign-in rate limited', { ip: ipOf(c), retryAfterSeconds: seconds });
+        log.warn(`${what} rate limited`, { ip: ipOf(c), retryAfterSeconds: seconds });
         return new AppError(429, ERROR_CODES.rateLimited, 'Too many attempts. Try again later.', {
           retryAfterSeconds: seconds,
         });
@@ -403,6 +414,63 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
         limiter.succeed(ip, true);
         return c.json<SessionInfo>(startSession(c, 'passkey', account.username, body.deviceName));
       });
+
+      /* ---- step-up: re-check the signed-in owner (Finance lock); creates no session ---- */
+
+      const stepUpOk = (c: Context) =>
+        c.json<StepUpResponse>({ ok: true, verifiedAt: new Date(now()).toISOString() });
+
+      r.post(STEP_UP_API.options.slice('/api/auth'.length), guard, async (c) => {
+        const s = current(c);
+        requireAccount();
+        const options = await passkeys.stepUpOptions(s.row.id);
+        if (!options) {
+          throw new AppError(409, STEP_UP_ERRORS.noPasskeys, 'This account has no passkeys');
+        }
+        return c.json<StepUpOptionsResponse>({ options: { ...options } });
+      });
+
+      r.post(STEP_UP_API.verify.slice('/api/auth'.length), guard, async (c) => {
+        const s = current(c);
+        const body = await parseJson(c, stepUpVerifyRequestSchema);
+        const ip = ipOf(c);
+        // Per-IP only, like passkey sign-in: a passkey cannot be guessed.
+        const wait = limiter.retryAfterMs(ip, true);
+        if (wait > 0) throw rateLimited(c, wait, 'step-up');
+        const account = requireAccount();
+
+        limiter.begin(ip, true);
+        const passkey = await passkeys.verifyStepUp(body.response, account, s.row.id);
+        if (!passkey) {
+          log.warn('step-up failed', { sessionId: s.row.id, ip, method: 'passkey' });
+          throw passkeyFailed('Passkey check failed');
+        }
+        limiter.succeed(ip, true);
+        log.info('step-up verified', { sessionId: s.row.id, method: 'passkey' });
+        return stepUpOk(c);
+      });
+
+      r.post(STEP_UP_API.password.slice('/api/auth'.length), guard, async (c) => {
+        const s = current(c);
+        const body = await parseJson(c, stepUpPasswordRequestSchema);
+        const ip = ipOf(c);
+        const wait = limiter.retryAfterMs(ip);
+        if (wait > 0) throw rateLimited(c, wait, 'step-up');
+        const account = requireAccount();
+
+        limiter.begin(ip);
+        if (!(await hasher.verify(account.password_hash, body.password))) {
+          log.warn('step-up failed', { sessionId: s.row.id, ip, method: 'password' });
+          throw new AppError(401, STEP_UP_ERRORS.wrongPassword, 'Wrong password');
+        }
+        limiter.succeed(ip);
+        log.info('step-up verified', { sessionId: s.row.id, method: 'password' });
+        return stepUpOk(c);
+      });
+
+      ctx.onClose(
+        ctx.events.on('session.revoked', (e) => passkeys.dropStepUpChallenges(e.sessionId)),
+      );
 
       app.route('/api/auth', r);
 
