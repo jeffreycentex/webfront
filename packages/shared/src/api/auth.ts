@@ -200,3 +200,47 @@ export const passkeyListResponseSchema = z.object({ passkeys: z.array(passkeyInf
 export type PasskeyListResponse = z.infer<typeof passkeyListResponseSchema>;
 export const passkeyRenameRequestSchema = z.object({ name: passkeyNameSchema });
 export type PasskeyRenameRequest = z.infer<typeof passkeyRenameRequestSchema>;
+
+/* ---- Step-up: re-check the signed-in owner (Finance screen lock). Creates no session. ---- */
+
+/** Step-up paths (signed in, CSRF token required). Not yet in `API.auth`. */
+export const STEP_UP_API = {
+  options: '/api/auth/step-up/options',
+  verify: '/api/auth/step-up/verify',
+  password: '/api/auth/step-up/password',
+} as const;
+
+/** Error codes the step-up endpoints add (besides 401, 403, 429 `rate_limited`). */
+export const STEP_UP_ERRORS = {
+  /** 409 from `/step-up/options`: the account has no passkeys. */
+  noPasskeys: 'no_passkeys',
+  /** 400 from `/step-up/verify`: bad, expired, reused or foreign assertion. */
+  passkeyFailed: 'passkey_failed',
+  /** 401 from `/step-up/password`. */
+  wrongPassword: 'wrong_password',
+} as const;
+
+/**
+ * `POST /api/auth/step-up/options` (signed in, no body) -> StepUpOptionsResponse.
+ * `allowCredentials` lists the account's passkeys; `userVerification: 'required'`. The challenge
+ * is valid for 2 minutes, once, and only for the session that requested it. 409 `no_passkeys`.
+ */
+export const stepUpOptionsResponseSchema = z.object({ options: webauthnJson });
+export type StepUpOptionsResponse = z.infer<typeof stepUpOptionsResponseSchema>;
+
+/** `POST /api/auth/step-up/verify` (signed in) -> StepUpResponse; 400 `passkey_failed`, 429. */
+export const stepUpVerifyRequestSchema = z.object({
+  response: passkeyAuthenticationCredentialSchema,
+});
+export type StepUpVerifyRequest = z.infer<typeof stepUpVerifyRequestSchema>;
+
+/** `POST /api/auth/step-up/password` (signed in) -> StepUpResponse; 401 `wrong_password`, 429. */
+export const stepUpPasswordRequestSchema = z.object({ password: z.string().min(1).max(1024) });
+export type StepUpPasswordRequest = z.infer<typeof stepUpPasswordRequestSchema>;
+
+export const stepUpResponseSchema = z.object({
+  ok: z.literal(true),
+  /** Server time of the successful check. */
+  verifiedAt: isoDateTimeSchema,
+});
+export type StepUpResponse = z.infer<typeof stepUpResponseSchema>;

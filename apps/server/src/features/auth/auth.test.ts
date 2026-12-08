@@ -1,6 +1,6 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { isoCBOR } from '@simplewebauthn/server/helpers';
-import { API, CSRF_HEADER, SESSION_COOKIE } from '@webfront/shared';
+import { API, CSRF_HEADER, SESSION_COOKIE, STEP_UP_API } from '@webfront/shared';
 import { describe, expect, it } from 'vitest';
 import { createTestApp, createTestContext } from '../../../test/helpers.js';
 import { createApp } from '../../app.js';
@@ -1165,5 +1165,190 @@ describe('passkeys', () => {
     await a.json('POST', API.auth.passkeyRegisterOptions);
     await a.json('POST', API.auth.logout);
     expect(ctx.db.get<{ n: number }>('SELECT count(*) AS n FROM auth_challenges')?.n).toBe(0);
+  });
+});
+
+/* -------------------------------------------------------------------------------------------
+ * Step-up (Finance lock): passkey or password re-check of the signed-in session
+ * ----------------------------------------------------------------------------------------- */
+
+describe('step-up', () => {
+  async function ready() {
+    const t = await makeApp();
+    const a = new Client(t.app);
+    await a.setup();
+    const auth = new SoftAuthenticator();
+    expect((await registerPasskey(a, auth)).status).toBe(200);
+    return { ...t, a, auth };
+  }
+  const options = async (c: Client) => (await c.json('POST', STEP_UP_API.options)).body.options;
+  const sessionCount = (ctx: Awaited<ReturnType<typeof makeApp>>['ctx']) =>
+    ctx.db.get<{ n: number }>('SELECT count(*) AS n FROM auth_sessions')?.n;
+
+  it('needs a session and the CSRF token', async () => {
+    const { app, a } = await ready();
+    const anon = new Client(app);
+    expect((await anon.json('POST', STEP_UP_API.options)).status).toBe(401);
+    expect((await anon.json('POST', STEP_UP_API.password, { password: PASSWORD })).status).toBe(
+      401,
+    );
+    const csrf = a.csrf;
+    a.csrf = null;
+    expect((await a.json('POST', STEP_UP_API.options)).status).toBe(403);
+    expect((await a.json('POST', STEP_UP_API.password, { password: PASSWORD })).status).toBe(403);
+    a.csrf = csrf;
+    expect(
+      (
+        await a.json('POST', STEP_UP_API.options, undefined, {
+          origin: 'https://evil.example',
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  it('answers 409 no_passkeys when the account has none', async () => {
+    const { app } = await makeApp();
+    const a = new Client(app);
+    await a.setup();
+    const r = await a.json('POST', STEP_UP_API.options);
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('no_passkeys');
+  });
+
+  it('lists the account passkeys, requires UV, and verifies without a new session', async () => {
+    const { a, auth, ctx, clock } = await ready();
+    const o = await options(a);
+    expect(o).toMatchObject({ rpId: RP_ID, userVerification: 'required' });
+    expect(o.timeout).toBeLessThanOrEqual(60_000);
+    expect(o.allowCredentials).toEqual([
+      { id: b64u(auth.credentialId), type: 'public-key', transports: ['internal'] },
+    ]);
+    // Kept in memory, not in the challenge table.
+    expect(ctx.db.get<{ n: number }>('SELECT count(*) AS n FROM auth_challenges')?.n).toBe(0);
+
+    const sessions = sessionCount(ctx);
+    const cookie = a.cookie;
+    clock.advance(1_000);
+    const r = await a.json('POST', STEP_UP_API.verify, {
+      response: auth.authenticate(o, { counter: 7 }),
+    });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, verifiedAt: '2026-11-14T12:00:01.000Z' });
+    expect(a.lastSetCookie).toBeNull();
+    expect(a.cookie).toBe(cookie);
+    expect(sessionCount(ctx)).toBe(sessions);
+    const pk = ctx.db.get<{ counter: number; last_used_at: string }>(
+      'SELECT counter, last_used_at FROM auth_passkeys',
+    );
+    expect(pk).toEqual({ counter: 7, last_used_at: '2026-11-14T12:00:01.000Z' });
+    expect((await a.json('GET', '/api/dummy')).status).toBe(200);
+  });
+
+  it('rejects reused, expired, foreign, login and bad assertions', async () => {
+    const { app, a, auth, clock } = await ready();
+    const verify = (c: Client, response: unknown) =>
+      c.json('POST', STEP_UP_API.verify, { response });
+
+    // Reuse: the challenge is single use.
+    let o = await options(a);
+    const assertion = auth.authenticate(o);
+    expect((await verify(a, assertion)).status).toBe(200);
+    const again = await verify(a, assertion);
+    expect(again.status).toBe(400);
+    expect(again.body.error.code).toBe('passkey_failed');
+
+    // Expired after 2 minutes.
+    o = await options(a);
+    clock.advance(2 * 60_000 + 1);
+    expect((await verify(a, auth.authenticate(o))).status).toBe(400);
+
+    // Bound to the session that asked for it.
+    const b = new Client(app, '100.64.0.2');
+    await b.login();
+    o = await options(b);
+    expect((await verify(a, auth.authenticate(o))).status).toBe(400);
+    // ... and burnt by that attempt.
+    expect((await verify(b, auth.authenticate(o))).status).toBe(400);
+
+    // A newer options request replaces the older challenge of the same session.
+    const older = await options(a);
+    const newer = await options(a);
+    expect((await verify(a, auth.authenticate(older))).status).toBe(400);
+    expect((await verify(a, auth.authenticate(newer))).status).toBe(200);
+
+    // A public login challenge is not a step-up challenge (and vice versa).
+    const loginOpts = (await a.json('POST', API.auth.passkeyLoginOptions)).body.options;
+    expect((await verify(a, auth.authenticate(loginOpts))).status).toBe(400);
+    o = await options(a);
+    const c = new Client(app, '100.64.0.3');
+    expect(
+      (await c.json('POST', API.auth.passkeyLoginVerify, { response: auth.authenticate(o) }))
+        .status,
+    ).toBe(401);
+
+    clock.advance(60 * 60_000); // let the per-IP backoff decay
+    // No user verification, wrong origin, unknown credential.
+    expect((await verify(a, auth.authenticate(await options(a), { uv: false }))).status).toBe(400);
+    expect(
+      (await verify(a, auth.authenticate(await options(a), { origin: 'https://evil.example' })))
+        .status,
+    ).toBe(400);
+    const stranger = new SoftAuthenticator();
+    stranger.userHandle = auth.userHandle;
+    expect((await verify(a, stranger.authenticate(await options(a)))).status).toBe(400);
+  });
+
+  it('rate-limits passkey step-up per IP', async () => {
+    const { a, auth } = await ready();
+    for (let i = 0; i < 5; i++) {
+      const r = await a.json('POST', STEP_UP_API.verify, {
+        response: auth.authenticate({ challenge: 'bm90LWlzc3VlZA' }),
+      });
+      expect(r.status).toBe(400);
+    }
+    const blocked = await a.json('POST', STEP_UP_API.verify, {
+      response: auth.authenticate(await options(a)),
+    });
+    expect(blocked.status).toBe(429);
+    expect(blocked.res.headers.get('retry-after')).toBeTruthy();
+  });
+
+  it('does not carry a challenge over to a new session', async () => {
+    const { a, auth } = await ready();
+    const o = await options(a);
+    await a.json('POST', API.auth.logout);
+    await a.login();
+    // Same device, new session: the old challenge is gone.
+    expect(
+      (await a.json('POST', STEP_UP_API.verify, { response: auth.authenticate(o) })).status,
+    ).toBe(400);
+  });
+
+  it('checks the password without a new session, and rate-limits guessing', async () => {
+    const { app, ctx } = await makeApp();
+    const a = new Client(app);
+    await a.setup();
+    const sessions = sessionCount(ctx);
+    const ok = await a.json('POST', STEP_UP_API.password, { password: PASSWORD });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ ok: true, verifiedAt: '2026-11-14T12:00:00.000Z' });
+    expect(a.lastSetCookie).toBeNull();
+    expect(sessionCount(ctx)).toBe(sessions);
+
+    expect((await a.json('POST', STEP_UP_API.password, {})).status).toBe(400);
+    for (let i = 0; i < 5; i++) {
+      const r = await a.json('POST', STEP_UP_API.password, { password: 'wrong password!' });
+      expect(r.status).toBe(401);
+      expect(r.body.error.code).toBe('wrong_password');
+    }
+    // Still signed in after wrong passwords.
+    expect((await a.json('GET', '/api/dummy')).status).toBe(200);
+    const blocked = await a.json('POST', STEP_UP_API.password, { password: PASSWORD });
+    expect(blocked.status).toBe(429);
+    // Shares the sign-in limiter: sign-in from this IP is blocked too.
+    expect(
+      (await new Client(app).json('POST', API.auth.login, { username: 'jeff', password: PASSWORD }))
+        .status,
+    ).toBe(429);
   });
 });
