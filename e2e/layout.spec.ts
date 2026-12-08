@@ -12,6 +12,9 @@ async function shellOffsets(page: Page) {
     const shell = main.parentElement!.parentElement!;
     return {
       doc: document.scrollingElement?.scrollTop ?? 0,
+      docOverflow:
+        (document.scrollingElement?.scrollHeight ?? 0) -
+        (document.scrollingElement?.clientHeight ?? 0),
       win: window.scrollY,
       shellScroll: shell.scrollTop,
       shellTop: Math.round(shell.getBoundingClientRect().top),
@@ -63,6 +66,7 @@ test('scrolling past the end of Settings and following section links keeps the s
     return { overflow: html.overflowY, overscroll: html.overscrollBehaviorY };
   });
   expect(css).toEqual({ overflow: 'hidden', overscroll: 'none' });
+  expect(linked.docOverflow).toBe(0);
 
   // The sidebar is still fully on screen.
   await expect(page.getByRole('link', { name: /^Home/ }).first()).toBeInViewport();

@@ -1,5 +1,6 @@
 import { MAX_MILES, roundMiles } from '@webfront/shared';
 import type { CsvCell } from '@/lib/csv';
+import { centsToDecimal } from '@/lib/money';
 import { inPeriod, periodSlug, type Period } from '@/lib/periods';
 
 /**
@@ -184,7 +185,7 @@ export function buildCsvRows(
   const rows = sorted.map((t) => {
     const miles = roundMiles(t.miles);
     const row: CsvCell[] = [t.date, t.from, t.to, t.purpose, miles, t.roundTrip ? 'Yes' : 'No'];
-    if (rate !== null) row.push(rate, amountCents(miles, rate) / 100);
+    if (rate !== null) row.push(rate, centsToDecimal(amountCents(miles, rate)));
     return row;
   });
   return { header, rows };

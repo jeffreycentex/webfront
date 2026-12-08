@@ -94,8 +94,8 @@ test('mileage: route, page and widget logging, round trip, rate and month CSV', 
   expect(mine).toHaveLength(3);
   for (const l of mine) expect(l).toMatch(/^\d{4}-\d{2}-\d{2},New Braunfels,Business Office,/);
   expect(mine.map((l) => l.split(',').slice(4).join(',')).sort()).toEqual([
-    '32,No,0.7,22.4',
-    '32,No,0.7,22.4',
-    '64,Yes,0.7,44.8',
+    '32,No,0.7,22.40',
+    '32,No,0.7,22.40',
+    '64,Yes,0.7,44.80',
   ]);
 });

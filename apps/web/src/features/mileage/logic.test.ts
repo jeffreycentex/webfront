@@ -164,9 +164,9 @@ describe('CSV rows', () => {
       'Amount (USD)',
     ]);
     expect(rows.map((r) => r.slice(4))).toEqual([
-      [10, 'No', 0.7, 7],
-      [32, 'No', 0.7, 22.4],
-      [64, 'Yes', 0.7, 44.8],
+      [10, 'No', 0.7, '7.00'],
+      [32, 'No', 0.7, '22.40'],
+      [64, 'Yes', 0.7, '44.80'],
     ]);
   });
 
@@ -176,7 +176,7 @@ describe('CSV rows', () => {
     ];
     const { header, rows } = buildCsvRows(odd, DEC, { '2026': 0.7 });
     const text = toCsv(header, rows);
-    expect(text).toContain('"\'=HYPERLINK(""x"")","Office, 2nd floor","a ""b""",5,No,0.7,3.5\r\n');
+    expect(text).toContain('"\'=HYPERLINK(""x"")","Office, 2nd floor","a ""b""",5,No,0.7,3.50\r\n');
   });
 
   it('names the file by period', () => {

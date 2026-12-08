@@ -24,6 +24,8 @@ export const ERROR_CODES = {
   setupRequired: 'setup_required',
   wrongPassword: 'wrong_password',
   passkeyFailed: 'passkey_failed',
+  /** Step-up asked for a passkey but the account has none. */
+  noPasskeys: 'no_passkeys',
   payloadTooLarge: 'payload_too_large',
   internal: 'internal_error',
   notImplemented: 'not_implemented',
@@ -78,6 +80,10 @@ export const API = {
     passkeyRegisterVerify: '/api/auth/passkeys/register/verify',
     passkeyLoginOptions: '/api/auth/passkeys/login/options',
     passkeyLoginVerify: '/api/auth/passkeys/login/verify',
+    /** Finance lock step-up (no new session); see STEP_UP_API in api/auth.ts. */
+    stepUpOptions: '/api/auth/step-up/options',
+    stepUpVerify: '/api/auth/step-up/verify',
+    stepUpPassword: '/api/auth/step-up/password',
   },
   sync: {
     push: '/api/sync/push',

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, goTo, signIn, test, uid } from './helpers';
+import { expect, goTo, signIn, test, uid, USER } from './helpers';
 
 /**
  * Finance > expenses: unlock, quick add (one refund), edit in the sheet, export the month as
@@ -12,7 +12,8 @@ import { expect, goTo, signIn, test, uid } from './helpers';
  * coordinator can swap the stub button for the real passkey / password flow.
  */
 async function unlockFinance(page: Page) {
-  await page.getByRole('button', { name: 'Unlock (stub)' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(USER.password);
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Finance', level: 1 })).toBeVisible();
 }
 
@@ -77,6 +78,6 @@ test('expenses: add (with a refund), edit, export CSV', async ({ page }) => {
     ),
   );
   expect(lines.find((l) => l.includes(`Returned toner ${s}`))).toMatch(
-    new RegExp(`,Returned toner ${s},,-4\\.5,,Yes,,$`),
+    new RegExp(`,Returned toner ${s},,-4\\.50,,Yes,,$`),
   );
 });

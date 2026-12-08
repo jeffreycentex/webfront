@@ -1,8 +1,10 @@
 import { Fingerprint, Lock } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { API, passkeyListResponseSchema } from '@webfront/shared';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useAuth } from '@/auth';
 import { passkeysSupported } from '@/auth/deps';
 import { StepUpError, stepUpWithPassword, stepUpWithPasskey } from '@/auth/stepUp';
+import { apiFetch } from '@/lib/api';
 import { Button, Field, Input, Spinner, useOnline } from '@/ui';
 import { useFinanceLock } from './useFinanceLock';
 
@@ -59,8 +61,22 @@ function UnlockScreen({
   const offline = !online || !auth.serverReachable || auth.status === 'offline';
   const canPasskey = passkeysSupported();
   const [noPasskeys, setNoPasskeys] = useState(false);
-  // Never leave the owner without a way in: no passkeys (or none usable here) => password.
-  const showPassword = !requirePasskey || noPasskeys || !canPasskey;
+  // "Require passkey" is on: ask up front whether the account still has a passkey, so an owner
+  // who removed theirs is offered the password right away instead of a button that cannot work.
+  useEffect(() => {
+    if (!requirePasskey || offline) return;
+    let live = true;
+    apiFetch(API.auth.passkeys, { schema: passkeyListResponseSchema }).then(
+      (r) => live && setNoPasskeys(r.passkeys.length === 0),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [requirePasskey, offline]);
+  // Never leave the owner without a way in: no passkeys, none usable here, or offline (a passkey
+  // needs the server) => password.
+  const showPassword = !requirePasskey || noPasskeys || !canPasskey || offline;
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState<'passkey' | 'password' | null>(null);
   const [error, setError] = useState<string | null>(null);

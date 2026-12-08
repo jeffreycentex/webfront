@@ -971,10 +971,20 @@
    * viewport), not <body>, so without this a scroll that runs past the end of <main> rubber-bands
    * the whole window, sidebar included. Bare pages (sign-in, /capture) keep normal scrolling.
    */
-  html.app-shell,
-  html.app-shell body {
+  html.app-shell {
     height: 100%;
     overflow: hidden;
+    overscroll-behavior: none;
+  }
+  /*
+   * A fixed body gives the document nothing to scroll, so an in-page link (#hash),
+   * scrollIntoView() or focus() cannot scroll the window either (overflow: hidden alone still
+   * allows programmatic scrolling); `clip` makes the body itself unscrollable too.
+   */
+  html.app-shell body {
+    position: fixed;
+    inset: 0;
+    overflow: clip;
     overscroll-behavior: none;
   }
   button:not(:disabled),

@@ -206,13 +206,47 @@ describe('FinanceGate', () => {
 
   it('hides the password when a passkey is required', async () => {
     await setSetting(financeSettings.requirePasskey.key, true);
+    routes['/api/auth/passkeys'] = () =>
+      json({
+        passkeys: [
+          {
+            id: 'p1',
+            name: 'Mac',
+            backedUp: true,
+            createdAt: '2026-12-01T00:00:00.000Z',
+            lastUsedAt: null,
+          },
+        ],
+      });
     renderGate();
     expect(await screen.findByText(/Password unlock is off/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([u]) => u === '/api/auth/passkeys')).toBe(true),
+    );
+    await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  });
+
+  it('offers the password right away when a passkey is required but the account has none', async () => {
+    await setSetting(financeSettings.requirePasskey.key, true);
+    renderGate();
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument();
   });
 
   it('shows the password anyway when the account turns out to have no passkeys', async () => {
     await setSetting(financeSettings.requirePasskey.key, true);
+    routes['/api/auth/passkeys'] = () =>
+      json({
+        passkeys: [
+          {
+            id: 'p1',
+            name: 'Mac',
+            backedUp: true,
+            createdAt: '2026-12-01T00:00:00.000Z',
+            lastUsedAt: null,
+          },
+        ],
+      });
     routes[STEP_UP_API.options] = () => apiError(409, 'no_passkeys');
     renderGate();
     await screen.findByText(/Password unlock is off/);
