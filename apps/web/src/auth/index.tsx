@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useSyncStatus } from '../data';
 import { setUnauthorizedHandler } from '../lib/api';
+import { relockFinanceForAuthStatus } from '../lib/financeLock';
 import { AuthContext, useAuth, type AuthState } from './context';
 import { createAuthController, type AuthController } from './controller';
 import { createDefaultDeps } from './deps';
@@ -68,6 +69,9 @@ export function AuthProvider({
     }
     lastSyncState.current = syncState;
   }, [syncState, controller]);
+
+  // Finance screen lock: relock on the idle lock, sign-out and session loss.
+  useEffect(() => relockFinanceForAuthStatus(snap.status), [snap.status]);
 
   // Optional idle lock.
   const [minutes] = useIdleLockMinutes();

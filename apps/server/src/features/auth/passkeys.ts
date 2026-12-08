@@ -27,6 +27,8 @@ import { sha256, type AccountRow } from './store.js';
  * - Login is usernameless: empty `allowCredentials`, so registration requires a discoverable
  *   (resident) credential. User verification is required both ways, because a passkey replaces
  *   the password entirely.
+ * - Step-up (re-checking the signed-in owner) lists the account's passkeys in `allowCredentials`;
+ *   its challenges live in memory, bound to the session, for 2 minutes, single use.
  * - Challenges are stored hashed, expire after `challengeTtlMs` and are deleted on first use
  *   (success or failure). The number of outstanding login challenges is capped, since anyone can
  *   request them.
@@ -49,6 +51,10 @@ export interface PasskeyRow {
 export const PASSKEY_CHALLENGE_TTL_MS = 5 * 60_000;
 const MAX_LOGIN_CHALLENGES = 100;
 const WEBAUTHN_TIMEOUT_MS = 120_000;
+/** Step-up (e.g. Finance unlock): the challenge lives 2 minutes; the browser prompt 1 minute. */
+export const STEP_UP_CHALLENGE_TTL_MS = 2 * 60_000;
+const STEP_UP_WEBAUTHN_TIMEOUT_MS = 60_000;
+const MAX_STEP_UP_CHALLENGES = 50;
 
 export const passkeyFailed = (message = 'Passkey verification failed') =>
   new AppError(400, 'passkey_failed', message);
@@ -87,6 +93,9 @@ const parseTransports = (json: string): string[] => {
 };
 
 export class PasskeyService {
+  /** sha256(challenge) -> owner session and expiry (ms). Insertion order = age. */
+  private readonly stepUpChallenges = new Map<string, { sessionId: string; expiresAt: number }>();
+
   constructor(
     private readonly db: Db,
     private readonly config: Pick<Config, 'rpId' | 'rpName' | 'publicOrigin'>,
@@ -262,6 +271,77 @@ export class PasskeyService {
   ): Promise<PasskeyRow | null> {
     const challenge = challengeFromClientData(response.response.clientDataJSON);
     if (!challenge || !this.consumeChallenge(challenge, 'login', null)) return null;
+    return this.verifyAssertion(response, account, challenge);
+  }
+
+  /* ---- step-up (re-verify the signed-in owner, e.g. to unlock Finance) ---- */
+
+  /**
+   * Authentication options for a step-up check of the signed-in session: `allowCredentials`
+   * lists the account's passkeys, user verification is required, and the challenge is valid
+   * once, for `STEP_UP_CHALLENGE_TTL_MS`, and only for `sessionId`. Returns null when the
+   * account has no passkeys.
+   *
+   * Step-up challenges are kept in memory (a restart just means asking again): the
+   * `auth_challenges` table only allows the 'register' and 'login' kinds.
+   */
+  async stepUpOptions(sessionId: string): Promise<PublicKeyCredentialRequestOptionsJSON | null> {
+    const keys = this.list();
+    if (keys.length === 0) return null;
+    const options = await generateAuthenticationOptions({
+      rpID: this.config.rpId,
+      allowCredentials: keys.map((p) => ({
+        id: p.credential_id,
+        transports: parseTransports(p.transports),
+      })),
+      timeout: STEP_UP_WEBAUTHN_TIMEOUT_MS,
+      userVerification: 'required',
+    });
+    const now = this.now();
+    for (const [hash, c] of this.stepUpChallenges) {
+      if (c.expiresAt <= now || c.sessionId === sessionId) this.stepUpChallenges.delete(hash);
+    }
+    while (this.stepUpChallenges.size >= MAX_STEP_UP_CHALLENGES) {
+      const oldest = this.stepUpChallenges.keys().next();
+      if (oldest.done) break;
+      this.stepUpChallenges.delete(oldest.value);
+    }
+    this.stepUpChallenges.set(sha256(options.challenge), {
+      sessionId,
+      expiresAt: now + STEP_UP_CHALLENGE_TTL_MS,
+    });
+    return options;
+  }
+
+  /** Verify a step-up assertion for `sessionId`. Consumes the challenge whatever the outcome. */
+  async verifyStepUp(
+    response: PasskeyAuthenticationCredential,
+    account: AccountRow,
+    sessionId: string,
+  ): Promise<PasskeyRow | null> {
+    const challenge = challengeFromClientData(response.response.clientDataJSON);
+    if (!challenge) return null;
+    const hash = sha256(challenge);
+    const entry = this.stepUpChallenges.get(hash);
+    this.stepUpChallenges.delete(hash);
+    if (!entry || entry.sessionId !== sessionId || entry.expiresAt <= this.now()) return null;
+    return this.verifyAssertion(response, account, challenge);
+  }
+
+  /** Forget step-up challenges of sessions that ended. */
+  dropStepUpChallenges(sessionId?: string): void {
+    const now = this.now();
+    for (const [hash, c] of this.stepUpChallenges) {
+      if (c.expiresAt <= now || c.sessionId === sessionId) this.stepUpChallenges.delete(hash);
+    }
+  }
+
+  /** Signature, origin, RP ID, user verification and counter checks; updates the counter. */
+  private async verifyAssertion(
+    response: PasskeyAuthenticationCredential,
+    account: AccountRow,
+    challenge: string,
+  ): Promise<PasskeyRow | null> {
     const row = this.db.get<PasskeyRow>(
       'SELECT * FROM auth_passkeys WHERE credential_id = ?',
       response.id,
