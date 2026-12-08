@@ -142,3 +142,146 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (id, def) => {
     }
   });
 });
+
+/* ---------------------------------------------------------------- colour-vision deficiency */
+
+/**
+ * Colour-blind separation. The owner is colour-blind and cannot judge colours by eye, so this is
+ * the check: the strong status colours (ok / warn / bad) and the accent must stay apart from each
+ * other for people with protanopia, deuteranopia and tritanopia, not only for typical vision.
+ *
+ * Simulation: Machado, Oliveira & Fernandes (2009), "A Physiologically-based Model for
+ * Simulation of Color Vision Deficiency", severity 1.0 (full dichromacy, the worst case),
+ * applied to linear-light sRGB and clamped to the gamut. The simulated colours are compared in
+ * OKLab with the Euclidean distance (ΔE_OK).
+ *
+ * Threshold: ΔE_OK ≥ 0.06. CSS Color 4 uses ΔE_OK 0.02 as the just-noticeable difference (for
+ * large patches side by side). Status dots, chips and edges are small and seen one at a time, so
+ * we ask for three JNDs: clearly different at a glance, not merely different under scrutiny.
+ * (Status colours are always paired with text or an icon too; this keeps the colour useful.)
+ */
+const CVD_MIN = 0.06;
+
+type Mat = readonly [readonly number[], readonly number[], readonly number[]];
+const MACHADO: Record<'protanopia' | 'deuteranopia' | 'tritanopia', Mat> = {
+  protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+  tritanopia: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+  ],
+};
+const VISIONS = ['typical', ...(Object.keys(MACHADO) as (keyof typeof MACHADO)[])] as const;
+type Vision = (typeof VISIONS)[number];
+
+function simulate(rgb: [number, number, number], vision: Vision): [number, number, number] {
+  if (vision === 'typical') return rgb;
+  return MACHADO[vision].map((r) =>
+    Math.min(1, Math.max(0, r[0]! * rgb[0] + r[1]! * rgb[1] + r[2]! * rgb[2])),
+  ) as [number, number, number];
+}
+
+/** Linear sRGB -> OKLab (Björn Ottosson). */
+function oklab([r, g, b]: [number, number, number]): [number, number, number] {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function deltaE(a: string, b: string, vision: Vision): number {
+  const x = oklab(simulate(toLinear(a), vision));
+  const y = oklab(simulate(toLinear(b), vision));
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+
+const STRONG = ['ok', 'warn', 'bad', 'accent'] as const;
+const PAIRS = STRONG.flatMap((a, i) => STRONG.slice(i + 1).map((b) => [a, b] as const));
+
+/**
+ * Known failures in themes that existed before this check (their look is not changed here; the
+ * Catppuccin ones are the official palette). Key: `<theme> <vision> <a>-<b>`, value: ΔE_OK when
+ * recorded. Status colours there are still paired with text or icons. A stale entry fails the
+ * test, so fixing a theme means deleting its line here.
+ */
+const KNOWN_CVD_EXCEPTIONS: Record<string, number> = {
+  'light deuteranopia ok-bad': 0.052, // green and red at similar lightness
+  'dark protanopia ok-warn': 0.057,
+  'dark deuteranopia ok-bad': 0.034,
+  'latte protanopia ok-warn': 0.013, // official Latte green / yellow
+  'frappe protanopia ok-warn': 0.009, // official Frappé green / yellow
+  'frappe deuteranopia ok-warn': 0.036,
+  'macchiato protanopia ok-warn': 0.015, // official Macchiato green / yellow
+  'macchiato deuteranopia ok-warn': 0.048,
+  'mocha protanopia ok-warn': 0.029, // official Mocha green / yellow
+  'adventure-time deuteranopia ok-bad': 0.038,
+  'adventure-time tritanopia ok-accent': 0.042, // green and blue accent
+};
+
+describe.each(THEMES.map((t) => [t.id] as const))('theme %s: colour-blind separation', (id) => {
+  const t = block(id);
+  it.each(VISIONS.map((v) => [v] as const))(
+    'ok, warn, bad and accent stay apart (%s)',
+    (vision) => {
+      for (const [a, b] of PAIRS) {
+        const d = deltaE(t[a]!, t[b]!, vision);
+        const key = `${id} ${vision} ${a}-${b}`;
+        if (key in KNOWN_CVD_EXCEPTIONS) {
+          expect(d, `${key} now passes: remove it from KNOWN_CVD_EXCEPTIONS`).toBeLessThan(CVD_MIN);
+          continue;
+        }
+        expect(d, `${key}: ΔE_OK ${d.toFixed(3)}`).toBeGreaterThanOrEqual(CVD_MIN);
+      }
+    },
+  );
+});
+
+describe('colour-vision simulation', () => {
+  it('keeps neutrals and white unchanged and merges the classic confusion pairs', () => {
+    for (const v of VISIONS) expect(deltaE('#ffffff', '#ffffff', v)).toBe(0);
+    for (const v of Object.keys(MACHADO) as Vision[]) {
+      // Each Machado row sums to 1, so greys stay grey.
+      const [r, g, b] = simulate(toLinear('#808080'), v);
+      expect(Math.abs(r - g) + Math.abs(g - b)).toBeLessThan(1e-3);
+    }
+    // Red vs green of the same lightness: far apart normally, close for deuteranopes.
+    const red = 'oklch(0.6 0.15 30)';
+    const green = 'oklch(0.6 0.15 140)';
+    expect(deltaE(red, green, 'typical')).toBeGreaterThan(0.2);
+    expect(deltaE(red, green, 'deuteranopia')).toBeLessThan(deltaE(red, green, 'typical') / 3);
+    // Blue vs green collapses for tritanopes but not for deuteranopes.
+    const blue = 'oklch(0.6 0.12 240)';
+    const teal = 'oklch(0.6 0.12 180)';
+    expect(deltaE(blue, teal, 'tritanopia')).toBeLessThan(deltaE(blue, teal, 'deuteranopia'));
+  });
+});
+
+/* ------------------------------------------------------------- light themes are not white */
+
+describe('light themes (other than the original Light) are off-white, not bright white', () => {
+  const L = (v: string) => oklab(toLinear(v))[0];
+  it.each(THEMES.filter((t) => t.mode === 'light' && t.id !== 'light').map((t) => [t.id] as const))(
+    '%s',
+    (id) => {
+      const t = block(id);
+      expect(L(t.bg!), 'bg OKLab L').toBeGreaterThanOrEqual(0.88);
+      expect(L(t.bg!), 'bg OKLab L').toBeLessThanOrEqual(0.955);
+      for (const s of ['surface', 'surface-2', 'surface-3']) {
+        expect(L(t[s]!), `${s} OKLab L`).toBeLessThanOrEqual(0.975);
+      }
+    },
+  );
+});

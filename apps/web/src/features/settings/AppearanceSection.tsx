@@ -33,14 +33,24 @@ export default function AppearanceSection() {
   );
 }
 
-/** Swatch card grid (radio group) plus the light / dark themes used when following the system. */
+/**
+ * Swatch card grid: one radio group (arrow keys, Home / End move through every option in visual
+ * order), laid out as "Match system", then the Light and the Dark themes under their own captions
+ * (each radio is described by its caption). Below: the light / dark themes used when following
+ * the system.
+ */
 function ThemePicker() {
   const theme = useTheme();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const options: { value: ThemePreference; def?: ThemeDef }[] = [
-    ...THEMES.map((def) => ({ value: def.id as ThemePreference, def })),
-    { value: 'system' },
+  const pick = (mode: 'light' | 'dark') => THEMES.filter((t) => t.mode === mode);
+  const groups: { id: string; label?: string; defs: (ThemeDef | undefined)[] }[] = [
+    { id: 'system', defs: [undefined] },
+    { id: 'light', label: 'Light', defs: pick('light') },
+    { id: 'dark', label: 'Dark', defs: pick('dark') },
   ];
+  const options: { value: ThemePreference; def?: ThemeDef; group: string }[] = groups.flatMap((g) =>
+    g.defs.map((def) => ({ value: (def?.id ?? 'system') as ThemePreference, def, group: g.id })),
+  );
   const selected = Math.max(
     0,
     options.findIndex((o) => o.value === theme.preference),
@@ -59,7 +69,49 @@ function ThemePicker() {
     theme.setPreference(options[n]!.value);
     refs.current[n]?.focus();
   };
-  const pick = (mode: 'light' | 'dark') => THEMES.filter((t) => t.mode === mode);
+  const card = (o: (typeof options)[number], i: number) => {
+    const on = i === selected;
+    const name = o.def?.name ?? 'Match system';
+    const light: ThemeDef = THEMES.find((t) => t.id === theme.systemLight) ?? THEMES[0];
+    const dark: ThemeDef = THEMES.find((t) => t.id === theme.systemDark) ?? THEMES[1];
+    return (
+      <button
+        key={o.value}
+        ref={(el) => {
+          refs.current[i] = el;
+        }}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        aria-describedby={o.def ? `theme-group-${o.group}` : undefined}
+        tabIndex={on ? 0 : -1}
+        onClick={() => theme.setPreference(o.value)}
+        onKeyDown={(e) => onKey(e, i)}
+        className={cx(
+          'flex min-h-[var(--row-h)] flex-col gap-1 rounded-md border bg-surface p-1.5 text-left text-xs',
+          on ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-line-strong',
+        )}
+      >
+        <span
+          aria-hidden
+          className="flex h-5 items-center gap-1 rounded-sm border border-line px-1"
+          style={
+            o.def
+              ? { background: o.def.chrome }
+              : { background: `linear-gradient(90deg, ${light.chrome} 50%, ${dark.chrome} 50%)` }
+          }
+        >
+          {(o.def ? o.def.swatch : [...light.swatch.slice(0, 2), ...dark.swatch.slice(1, 3)]).map(
+            (c, k) => (
+              <span key={k} className="size-2.5 rounded-full" style={{ background: c }} />
+            ),
+          )}
+        </span>
+        <span className={cx('font-medium', on ? 'text-fg' : 'text-fg-2')}>{name}</span>
+      </button>
+    );
+  };
+  const starts = groups.map((_, k) => groups.slice(0, k).reduce((n, g) => n + g.defs.length, 0));
   return (
     <div>
       <h3 className="label-caps mb-1 text-fg-3" id="theme-picker-label">
@@ -68,50 +120,20 @@ function ThemePicker() {
       <div
         role="radiogroup"
         aria-labelledby="theme-picker-label"
-        className="grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4"
+        className="flex max-w-xl flex-col gap-2"
       >
-        {options.map((o, i) => {
-          const on = i === selected;
-          const name = o.def?.name ?? 'Match system';
-          return (
-            <button
-              key={o.value}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={on ? 0 : -1}
-              onClick={() => theme.setPreference(o.value)}
-              onKeyDown={(e) => onKey(e, i)}
-              className={cx(
-                'flex min-h-[var(--row-h)] flex-col gap-1 rounded-md border bg-surface p-1.5 text-left text-xs',
-                on ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-line-strong',
-              )}
-            >
-              <span
-                aria-hidden
-                className="flex h-5 items-center gap-1 rounded-sm border border-line px-1"
-                style={
-                  o.def
-                    ? { background: o.def.chrome }
-                    : {
-                        background: `linear-gradient(90deg, ${THEMES[0].chrome} 50%, ${THEMES[1].chrome} 50%)`,
-                      }
-                }
-              >
-                {(o.def
-                  ? o.def.swatch
-                  : [...THEMES[0].swatch.slice(0, 2), ...THEMES[1].swatch.slice(1, 3)]
-                ).map((c, k) => (
-                  <span key={k} className="size-2.5 rounded-full" style={{ background: c }} />
-                ))}
-              </span>
-              <span className={cx('font-medium', on ? 'text-fg' : 'text-fg-2')}>{name}</span>
-            </button>
-          );
-        })}
+        {groups.map((g, k) => (
+          <div key={g.id}>
+            {g.label && (
+              <p id={`theme-group-${g.id}`} className="mb-1 text-xs font-medium text-fg-3">
+                {g.label}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {g.defs.map((_, j) => card(options[starts[k]! + j]!, starts[k]! + j))}
+            </div>
+          </div>
+        ))}
       </div>
       <div className="mt-2 grid max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
