@@ -1,4 +1,4 @@
-import { expect, signIn, test, uid } from './helpers';
+import { expect, signIn, test, uid, waitSynced } from './helpers';
 
 /** Scenario 5: phone viewport (390x844, touch). Runs in the `phone` project. */
 
@@ -42,6 +42,9 @@ test('shopping quick add is reachable and adds with one tap', async ({ page }) =
     page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Shopping' }),
   ).toHaveAttribute('aria-current', 'page');
 
+  // Let lists from earlier tests sync in first, so "Create your first list" is not a
+  // momentary state of an account that already has lists.
+  await waitSynced(page);
   const first = page.getByRole('button', { name: 'Create your first list' });
   const add = page.getByRole('combobox', { name: 'Add item' }).first();
   await expect(first.or(add)).toBeVisible(); // lists loaded (either state)
@@ -53,8 +56,8 @@ test('shopping quick add is reachable and adds with one tap', async ({ page }) =
   }
 
   await expect(add).toBeInViewport();
-  const box = await add.boundingBox();
-  expect(box!.height).toBeGreaterThanOrEqual(40); // phone-sized touch target
+  // The list may re-render right after it loads; measure once the box is stable.
+  await expect.poll(async () => (await add.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(40); // phone-sized touch target
   await add.tap();
   await add.fill(`3 Apples ${s}`);
   await page.getByRole('button', { name: 'Add', exact: true }).first().tap();

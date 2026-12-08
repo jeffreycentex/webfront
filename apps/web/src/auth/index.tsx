@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useSyncStatus } from '../data';
-import { setUnauthorizedHandler } from '../lib/api';
+import { setCsrfRefreshHandler, setUnauthorizedHandler } from '../lib/api';
 import { relockFinanceForAuthStatus } from '../lib/financeLock';
 import { AuthContext, useAuth, type AuthState } from './context';
 import { createAuthController, type AuthController } from './controller';
@@ -48,8 +48,10 @@ export function AuthProvider({
   useEffect(() => {
     controller.start();
     const off = setUnauthorizedHandler(() => void controller.refresh());
+    const offCsrf = setCsrfRefreshHandler(() => controller.refresh());
     return () => {
       off();
+      offCsrf();
       controller.dispose();
     };
   }, [controller]);
