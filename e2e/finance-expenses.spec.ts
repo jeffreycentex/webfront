@@ -73,7 +73,7 @@ test('expenses: add (with a refund), edit, export CSV', async ({ page }) => {
   const paper = lines.find((l) => l.includes(`Printer paper ${s}`));
   expect(paper).toMatch(
     new RegExp(
-      `^\\d{4}-\\d{2}-\\d{2},Printer paper ${s},"Office Depot, New Braunfels",15,Client report,Yes,Supplies,"Two reams,\\n=keep receipt"$`,
+      `^\\d{4}-\\d{2}-\\d{2},Printer paper ${s},"Office Depot, New Braunfels",15.00,Client report,Yes,Supplies,"Two reams,\\n=keep receipt"$`,
     ),
   );
   expect(lines.find((l) => l.includes(`Returned toner ${s}`))).toMatch(

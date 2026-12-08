@@ -59,13 +59,13 @@ describe('CSV rows', () => {
         '2026-12-02',
         '=cmd|calc',
         'Café Olé, Austin',
-        1234.56,
+        '1234.56',
         '@SUM(A1)',
         false,
         '+Meals',
         'line one\nline "two"',
       ],
-      ['2026-12-05', 'Refund', '', -4.5, '', true, '', ''],
+      ['2026-12-05', 'Refund', '', '-4.50', '', true, '', ''],
     ]);
 
     const { text, filename, count } = buildExpenseCsv(list, dec, false);
@@ -78,7 +78,7 @@ describe('CSV rows', () => {
       `2026-12-02,'=cmd|calc,"Café Olé, Austin",1234.56,'@SUM(A1),No,'+Meals,"line one\nline ""two"""`,
     );
     // Negative amounts stay numeric (no quote prefix).
-    expect(lines[2]).toBe('2026-12-05,Refund,,-4.5,,Yes,,');
+    expect(lines[2]).toBe('2026-12-05,Refund,,-4.50,,Yes,,');
     expect(lines[3]).toBe('');
   });
 

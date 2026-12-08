@@ -1,3 +1,4 @@
+import { centsToDecimal } from '@/lib/money';
 import type { RecordOf } from '@/data';
 import { toCsv, type CsvCell } from '@/lib/csv';
 import { inPeriod, periodSlug, type Period } from '@/lib/periods';
@@ -116,7 +117,7 @@ export function expenseCsvRows(list: readonly Expense[]): CsvCell[][] {
       e.date,
       e.what,
       e.where,
-      e.amountCents / 100,
+      centsToDecimal(e.amountCents),
       e.purpose,
       e.business,
       e.category,

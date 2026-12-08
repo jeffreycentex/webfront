@@ -27,9 +27,12 @@ describe('csv', () => {
   it('neutralises formula-looking text cells', () => {
     expect(csvCell('=HYPERLINK("http://x")')).toBe('"\'=HYPERLINK(""http://x"")"');
     expect(csvCell('+1')).toBe("'+1");
-    expect(csvCell('-2')).toBe("'-2");
+    expect(csvCell('-2')).toBe('-2');
     expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
     expect(csvCell('\tcmd')).toBe("'\tcmd");
+    expect(csvCell('-4.50')).toBe('-4.50');
+    expect(csvCell('-4.50+1')).toBe("'-4.50+1");
+    expect(csvCell('-1e5')).toBe("'-1e5");
   });
 
   it('writes BOM, header and CRLF rows', () => {

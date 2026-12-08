@@ -254,7 +254,7 @@ describe('filters, totals, export', () => {
     const lines = downloads[0]!.text.replace(/^﻿/, '').trim().split('\r\n');
     expect(lines[0]).toBe('Date,What,Where,Amount (USD),Purpose,Business expense,Category,Notes');
     expect(lines).toHaveLength(4);
-    expect(lines.some((l) => l.includes(',Refund,Office Depot,-5,,Yes,,'))).toBe(true);
+    expect(lines.some((l) => l.includes(',Refund,Office Depot,-5.00,,Yes,,'))).toBe(true);
 
     await user.click(screen.getByRole('switch', { name: 'Business only' }));
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
