@@ -2,13 +2,17 @@ import {
   BookOpen,
   Bookmark,
   CalendarDays,
+  Car,
   CircleCheck,
   Folder,
+  Receipt,
+  Route,
   ShoppingCart,
   StickyNote,
 } from 'lucide-react';
 import { useMemo, useState, type ComponentType } from 'react';
 import { reader, useLiveData } from '@/data';
+import { useFinanceUnlocked } from '@/lib/financeLock';
 import { Button, Checkbox, EmptyState, Input, Select, Skeleton, useToast } from '@/ui';
 import {
   DELETED_TYPES,
@@ -31,6 +35,9 @@ const ICONS: Record<DeletedType, ComponentType<{ className?: string }>> = {
   shoppingLists: ShoppingCart,
   wikiPages: BookOpen,
   calendarFeeds: CalendarDays,
+  expenses: Receipt,
+  mileageTrips: Car,
+  mileageRoutes: Route,
 };
 
 function ago(ms: number, now: number): string {
@@ -58,7 +65,8 @@ function companionLabel(row: DeletedRow): string | null {
 }
 
 export default function DeletedSection() {
-  const rows = useLiveData(loadDeleted, []);
+  const financeUnlocked = useFinanceUnlocked();
+  const rows = useLiveData((db) => loadDeleted(db, { financeUnlocked }), [financeUnlocked]);
   const { toast } = useToast();
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<DeletedType | 'all'>('all');
@@ -148,11 +156,17 @@ export default function DeletedSection() {
 
       {rows.length === 0 ? (
         <EmptyState title="Nothing deleted" icon={<Bookmark />}>
-          Bookmarks, post-its, tasks, shopping lists, wiki pages and calendar feeds you delete will
-          show up here.
+          Bookmarks, post-its, tasks, shopping lists, wiki pages, calendar feeds and mileage you
+          delete will show up here.
+          {!financeUnlocked && ' Deleted expenses show here while Finance is unlocked.'}
         </EmptyState>
       ) : (
         <>
+          {!financeUnlocked && (
+            <p className="text-xs text-fg-3">
+              Deleted expenses show here while Finance is unlocked.
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Input
               type="search"

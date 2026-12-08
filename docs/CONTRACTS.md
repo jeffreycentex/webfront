@@ -82,7 +82,8 @@ Every synced record is flat: the envelope plus domain fields.
 - Booleans and nulls cannot be IndexedDB index keys, so filter on them in memory.
 
 Collections (`registry.ts`): writable are `bookmarkCategories`, `bookmarks`, `postits`, `tasks`,
-`shoppingLists`, `shoppingItems`, `wikiPages`, `wikiRevisions`, `calendarFeeds` and `settings`.
+`shoppingLists`, `shoppingItems`, `wikiPages`, `wikiRevisions`, `calendarFeeds`, `expenses`,
+`mileageRoutes`, `mileageTrips` and `settings`.
 Server-owned (read-only for clients) are `calendarEvents` and `serviceStatuses`.
 
 ### Adding a collection or field
@@ -327,3 +328,23 @@ matrix: `docs/SECURITY.md`, "Authoritative restore".
   or sign-out); drop per-device state derived from the old data and cancel pending saves there.
   Until a tab has run its listeners, its writes reject with `DataError('stale')`. The shell
   remounts the routed page on `useDataGeneration()` and shows `useRestoreNotice()`.
+
+## Addendum: Finance and Mileage (December 2026)
+
+Plan and decisions: `docs/PLAN-2026-12-finance-themes.md`.
+
+- Collections (`collections/finance.ts`): `expenses` (date, what, where, `amountCents` integer USD,
+  purpose, business, category, notes), `mileageRoutes` (saved trips: name, from, to, one-way
+  miles, defaultPurpose, sortKey) and `mileageTrips` (date, from, to, miles for the entry, purpose,
+  routeId, roundTrip, notes). Dates are local `YYYY-MM-DD` like task due dates. Logging a trip
+  copies the route's fields; editing a route never changes past trips. Sum miles through
+  `roundMiles`. Dexie schema version 2.
+- Settings: `finance.relockMinutes`, `finance.requirePasskey`, `mileage.rates` (dollars per mile
+  per year, typed by the owner).
+- Finance screen lock: state in `apps/web/src/lib/financeLock.ts` (memory only), so any feature
+  can check `isFinanceUnlocked()` / `useFinanceUnlocked()` without importing the finance feature.
+  While locked, nothing from `expenses` may appear outside `/finance`: search providers return
+  [], command titles carry no data, and Settings > Recently deleted leaves expenses out. The
+  lock is not encryption; see `docs/SECURITY.md`.
+- Shared web helpers: `@/lib/csv` (RFC 4180, BOM, formula-injection guard on text cells),
+  `@/lib/money` (integer cents), `@/lib/periods` (month/year periods), `PeriodNav` in `@/ui`.

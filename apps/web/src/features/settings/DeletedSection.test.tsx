@@ -6,6 +6,7 @@ import { patch, put, reader, remove } from '@/data';
 import { ToastProvider } from '@/ui';
 import { getLocal } from '../../data/runtime';
 import DeletedSection from './DeletedSection';
+import { lockFinance, unlockFinance } from '@/lib/financeLock';
 import { deletedAtOf, loadDeleted } from './deleted';
 
 const k = (n: number) => `a${n}`;
@@ -239,6 +240,49 @@ describe('Recently deleted', () => {
     fireEvent.click(screen.getByText(/Restore selected/));
     await waitFor(async () => expect(await live('tasks', b.id)).toBeTruthy());
     expect(await live('tasks', a.id)).toBeTruthy();
+  });
+});
+
+describe('Recently deleted: finance and mileage', () => {
+  it('lists deleted trips and routes, and expenses only while Finance is unlocked', async () => {
+    const e = await put('expenses', {
+      date: '2026-12-07',
+      what: 'Printer paper',
+      amountCents: 1299,
+    });
+    const t = await put('mileageTrips', {
+      date: '2026-12-07',
+      from: 'New Braunfels',
+      to: 'Business Office',
+      miles: 32,
+    });
+    const r = await put('mileageRoutes', { name: 'Home → Office', miles: 32, sortKey: 'a0' });
+    await remove('expenses', e.id);
+    await remove('mileageTrips', t.id);
+    await remove('mileageRoutes', r.id);
+
+    lockFinance();
+    const locked = await loadDeleted(reader, { financeUnlocked: false });
+    expect(locked.map((x) => x.type).sort()).toEqual(['mileageRoutes', 'mileageTrips']);
+    expect(locked.find((x) => x.type === 'mileageTrips')).toMatchObject({
+      title: 'New Braunfels → Business Office',
+      detail: '2026-12-07 · 32 mi',
+    });
+
+    const open = await loadDeleted(reader, { financeUnlocked: true });
+    expect(open.find((x) => x.type === 'expenses')).toMatchObject({
+      title: 'Printer paper',
+      detail: '2026-12-07 · $12.99',
+    });
+
+    renderSection();
+    expect(
+      await screen.findByText('Deleted expenses show here while Finance is unlocked.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Printer paper')).toBeNull();
+    unlockFinance();
+    expect(await screen.findByText('Printer paper')).toBeTruthy();
+    lockFinance();
   });
 });
 
