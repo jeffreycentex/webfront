@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { bookmarkCategoryFields, bookmarkFields } from './collections/bookmarks.js';
 import { calendarEventFields, calendarFeedFields } from './collections/calendar.js';
+import { expenseFields, mileageRouteFields, mileageTripFields } from './collections/finance.js';
 import { postitFields, taskFields } from './collections/notes.js';
 import { serviceStatusFields } from './collections/services.js';
 import { settingFields, settingKeySchema } from './collections/settings.js';
@@ -120,6 +121,24 @@ export const collections = {
     name: 'calendarFeeds',
     fields: calendarFeedFields,
     writable: true,
+  }),
+  expenses: defineCollection({
+    name: 'expenses',
+    fields: expenseFields,
+    writable: true,
+    indexes: ['date'],
+  }),
+  mileageRoutes: defineCollection({
+    name: 'mileageRoutes',
+    fields: mileageRouteFields,
+    writable: true,
+    indexes: ['sortKey'],
+  }),
+  mileageTrips: defineCollection({
+    name: 'mileageTrips',
+    fields: mileageTripFields,
+    writable: true,
+    indexes: ['date', 'routeId'],
   }),
   settings: defineCollection({
     name: 'settings',

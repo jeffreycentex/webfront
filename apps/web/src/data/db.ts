@@ -21,7 +21,7 @@ import {
  */
 
 export const DB_NAME = 'webfront';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const OUTBOX = '_outbox';
 export const META = '_meta';

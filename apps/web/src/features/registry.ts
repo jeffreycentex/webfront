@@ -1,6 +1,8 @@
 import bookmarks from './bookmarks/index';
 import calendar from './calendar/index';
 import dashboard from './dashboard/index';
+import finance from './finance/index';
+import mileage from './mileage/index';
 import postits from './postits/index';
 import settings from './settings/index';
 import shopping from './shopping/index';
@@ -23,5 +25,7 @@ export const features: readonly FeatureDescriptor[] = [
   calendar,
   wiki,
   weather,
+  finance,
+  mileage,
   settings,
 ];

@@ -15,6 +15,8 @@ describe('feature registry', () => {
         'bookmarks',
         'calendar',
         'dashboard',
+        'finance',
+        'mileage',
         'postits',
         'settings',
         'shopping',

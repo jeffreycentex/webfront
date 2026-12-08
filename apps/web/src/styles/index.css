@@ -515,6 +515,18 @@
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
   }
+  /*
+   * While the app shell is mounted (Layout adds .app-shell to <html>), the document itself never
+   * scrolls: only <main> and the sidebar do. Safari reads overscroll-behavior from <html> (the
+   * viewport), not <body>, so without this a scroll that runs past the end of <main> rubber-bands
+   * the whole window, sidebar included. Bare pages (sign-in, /capture) keep normal scrolling.
+   */
+  html.app-shell,
+  html.app-shell body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']),
   summary,
