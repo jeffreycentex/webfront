@@ -2,6 +2,7 @@ import { colourForLabel, safeHttpUrl } from '@webfront/shared';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router';
+import { useFinanceUnlocked } from '@/lib/financeLock';
 import { useFeatures } from '../features/context';
 import type { Command, IconProps, SearchResult } from '../features/types';
 import { cx } from '../lib/cx';
@@ -64,6 +65,16 @@ function PaletteBody({
   useFocusTrap(true, rootRef);
   useHotkeys({ escape: () => onClose() }, { allowInInput: true });
 
+  // The Finance lock hides expense results: re-run when it changes, and drop them at once
+
+  // when it locks (the providers only check the lock at query time).
+
+  const financeUnlocked = useFinanceUnlocked();
+
+  useEffect(() => {
+    if (!financeUnlocked) setResults((rs) => rs.filter((r) => r.provider !== 'Finance'));
+  }, [financeUnlocked]);
+
   // Provider search (debounced, ignores stale responses, never throws).
   useEffect(() => {
     const q = query.trim();
@@ -85,7 +96,7 @@ function PaletteBody({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [query, searchProviders]);
+  }, [query, searchProviders, financeUnlocked]);
 
   const entries = useMemo<PaletteEntry[]>(() => {
     const done = (fn: () => void) => () => {

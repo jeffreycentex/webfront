@@ -31,6 +31,7 @@ describe('csv', () => {
     expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
     expect(csvCell('\tcmd')).toBe("'\tcmd");
     expect(csvCell('-4.50')).toBe('-4.50');
+    expect(csvCell('\n=1+1')).toBe('"\'\n=1+1"');
     expect(csvCell('-4.50+1')).toBe("'-4.50+1");
     expect(csvCell('-1e5')).toBe("'-1e5");
   });
@@ -63,6 +64,16 @@ describe('money', () => {
     expect(parseCents('abc')).toBeNull();
     expect(parseCents('1.2345')).toBeNull();
     expect(parseCents('1e5')).toBeNull();
+    expect(parseCents('1,23')).toBeNull();
+    expect(parseCents('12 34')).toBeNull();
+    expect(parseCents('--5')).toBeNull();
+    expect(parseCents('(-5)')).toBeNull();
+    expect(parseCents('-$-5')).toBeNull();
+    expect(parseCents('1,234,567.89')).toBe(123456789);
+    expect(parseCents('$ 12.00')).toBe(1200);
+    expect(Object.is(parseCents('-0'), 0)).toBe(true);
+    expect(parseCents('-')).toBeNull();
+    expect(parseCents('.')).toBeNull();
   });
 
   it('formats cents', () => {

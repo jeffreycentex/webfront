@@ -69,4 +69,24 @@ describe('BookmarkForm title autofill', () => {
     fireEvent.blur(title);
     expect(title).toHaveValue('Example Domain');
   });
+
+  it('forgets a held-back title when the address changes', async () => {
+    let answer!: (r: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((r) => (answer = r))),
+    );
+    renderForm();
+    const address = screen.getByLabelText('Address');
+    const title = screen.getByLabelText(/^Title/);
+    fireEvent.change(address, { target: { value: 'https://a.example/' } });
+    fireEvent.blur(address);
+    title.focus();
+    await act(async () => answer(new Response(JSON.stringify({ title: 'Page A' }))));
+    expect(title).toHaveAttribute('placeholder', 'Page A');
+    fireEvent.change(address, { target: { value: 'https://b.example/' } });
+    expect(title).not.toHaveAttribute('placeholder', 'Page A');
+    fireEvent.blur(title);
+    expect(title).toHaveValue('');
+  });
 });

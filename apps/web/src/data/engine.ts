@@ -136,6 +136,10 @@ export class SyncEngine {
     this.status = { state: 'idle', lastSyncedAt: prev.lastSyncedAt, error: null };
     await this.local.writeStatus(this.status);
     this.clientIdCache = await this.local.clientId();
+    // An app update may know collections earlier pulls skipped: pull everything again once.
+    if (await this.local.coverNewCollections()) {
+      console.info('@/data: this version knows new kinds of data; downloading everything once');
+    }
     this.verifyServer = true;
     this.openEvents();
     this.attachDom();

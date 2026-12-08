@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { localToday } from '@/lib/periods';
 import { Button, Checkbox, Field, Input, Panel, Toolbar, cx, useToast } from '@/ui';
-import { defaultRouteName, entryMiles, formatMiles, oneWayMiles, parseMiles } from './logic';
+import { defaultRouteName, entryMiles, formatMiles, parseMiles } from './logic';
 import { addRoute, addTrip, deleteTrip, type MileageRoute } from './store';
 import {
   TripFields,
@@ -9,6 +9,7 @@ import {
   tripDraftErrors,
   type TripDraft,
   type TripDraftErrors,
+  draftOneWayMiles,
 } from './TripFields';
 
 const empty = (date: string): TripDraft => ({
@@ -49,6 +50,7 @@ export function LogTripForm({
       from: r.from,
       to: r.to,
       miles: String(entryMiles(r.miles, d.roundTrip)),
+      oneWay: d.roundTrip ? r.miles : null,
       purpose: r.defaultPurpose,
     }));
   };
@@ -70,7 +72,7 @@ export function LogTripForm({
           name,
           from: draft.from,
           to: draft.to,
-          miles: oneWayMiles(miles, draft.roundTrip),
+          miles: draftOneWayMiles(draft, miles),
           defaultPurpose: draft.purpose,
         });
         savedRoute = name;

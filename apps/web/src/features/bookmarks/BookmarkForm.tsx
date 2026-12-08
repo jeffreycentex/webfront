@@ -130,7 +130,9 @@ function FormBody({
   /** The title field: an autofilled title never goes into it while it has focus. */
   const titleInput = useRef<HTMLInputElement | null>(null);
   /** A fetched title held back because the user was in the title field: placeholder for now. */
-  const [suggested, setSuggested] = useState<string | null>(null);
+  const [held, setHeld] = useState<{ url: string; title: string } | null>(null);
+  /** The held-back title, only while the address is still the one it was fetched for. */
+  const suggested = held && normaliseUrl(s.url) === held.url ? held.title : null;
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setS((p) => ({ ...p, [k]: v }));
   const options = useMemo(() => categoryOptions(categories), [categories]);
   const suggestions = useMemo(() => allTags(bookmarks), [bookmarks]);
@@ -148,7 +150,7 @@ function FormBody({
     // while it has focus, offer the title as the placeholder; it is used if the field is left
     // empty, and filled in when the field loses focus still empty.
     if (titleInput.current && document.activeElement === titleInput.current) {
-      setSuggested(title);
+      setHeld({ url, title });
       return;
     }
     setS((p) => (normaliseUrl(p.url) === url && p.title.trim() === '' ? { ...p, title } : p));
@@ -250,7 +252,10 @@ function FormBody({
               autoComplete="off"
               placeholder="https://example.com"
               value={s.url}
-              onChange={(e) => set('url', e.target.value)}
+              onChange={(e) => {
+                set('url', e.target.value);
+                setHeld(null);
+              }}
               onBlur={(e) => void autofill(e.target.value)}
               onPaste={(e) => {
                 const text = e.clipboardData.getData('text');

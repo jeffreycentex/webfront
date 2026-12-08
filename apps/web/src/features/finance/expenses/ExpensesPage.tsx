@@ -80,8 +80,8 @@ export function ExpensesPage() {
     (e: Expense) => {
       void remove('expenses', e.id).then(() =>
         toast({
+          // No details: toasts outlive the Finance lock (they live outside the gate).
           title: 'Expense deleted',
-          description: e.what,
           action: { label: 'Undo', onClick: () => void restore('expenses', e.id) },
         }),
       );

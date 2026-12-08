@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Field, Input, Switch, cx } from '@/ui';
-import { milesError, milesInputText, parseMiles } from './logic';
+import { milesError, milesInputText, oneWayMiles, parseMiles } from './logic';
 
 /** Editable state of a trip form (log form and edit sheet share it). */
 export interface TripDraft {
@@ -12,6 +12,12 @@ export interface TripDraft {
   roundTrip: boolean;
   purpose: string;
   notes: string;
+  /**
+   * The one-way miles the round trip was doubled from, so turning "Round trip" off (or saving
+   * the trip as a route) gives back exactly that distance instead of a rounded half
+   * (12.3 → 24.6 → 12.3, not 12.3 → 6.2 → 12.4 for odd tenths). Cleared when miles are typed.
+   */
+  oneWay?: number | null;
 }
 
 export interface TripDraftErrors {
@@ -38,7 +44,14 @@ export const hasErrors = (e: TripDraftErrors) => Object.keys(e).length > 0;
 export function toggleRoundTrip(d: TripDraft, roundTrip: boolean): TripDraft {
   const m = parseMiles(d.miles);
   if (m === null || roundTrip === d.roundTrip) return { ...d, roundTrip };
-  return { ...d, roundTrip, miles: milesInputText(roundTrip ? m * 2 : m / 2) };
+  if (roundTrip) return { ...d, roundTrip, oneWay: m, miles: milesInputText(m * 2) };
+  const back = d.oneWay ?? m / 2;
+  return { ...d, roundTrip, oneWay: null, miles: milesInputText(back) };
+}
+
+/** One-way miles of a draft: the remembered distance when the total was not retyped. */
+export function draftOneWayMiles(d: TripDraft, total: number): number {
+  return d.roundTrip ? (d.oneWay ?? oneWayMiles(total, true)) : total;
 }
 
 /**
@@ -121,7 +134,7 @@ export function TripFields({
             autoComplete="off"
             placeholder="32.5"
             value={draft.miles}
-            onChange={(e) => set('miles', e.target.value)}
+            onChange={(e) => onChange({ ...draft, miles: e.target.value, oneWay: null })}
           />
         )}
       </Field>

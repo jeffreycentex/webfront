@@ -3,7 +3,7 @@
  *
  * - Fields are quoted when they contain a comma, quote, CR or LF; quotes are doubled.
  * - Rows end with CRLF; the file starts with a UTF-8 BOM so Excel reads accented text.
- * - Formula injection: a TEXT cell starting with = + - @ tab or CR is prefixed with ' so Excel,
+ * - Formula injection: a TEXT cell starting with = + - @ tab, CR or LF is prefixed with ' so Excel,
  *   Numbers and Sheets show it as text instead of running it. Numbers (`number` values) and
  *   strictly numeric text such as "-4.50" (only digits, one optional leading minus and one
  *   optional decimal point) are never prefixed: they cannot be formulas, and this keeps
@@ -12,7 +12,7 @@
 
 export type CsvCell = string | number | boolean | null | undefined;
 
-const FORMULA_START = /^[=+\-@\t\r]/;
+const FORMULA_START = /^[=+\-@\t\r\n]/;
 const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
 
 export function csvCell(value: CsvCell): string {

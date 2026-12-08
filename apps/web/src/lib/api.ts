@@ -35,6 +35,14 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): () 
   };
 }
 
+/**
+ * Report a 401 on an auth route that the caller knows means "the session is gone" (the
+ * automatic handler skips /api/auth/ routes, where 401 can also mean a wrong password).
+ */
+export function notifyUnauthorized(path: string): void {
+  onUnauthorized?.(path);
+}
+
 type CsrfRefreshHandler = () => Promise<void>;
 let onCsrfFailed: CsrfRefreshHandler | null = null;
 

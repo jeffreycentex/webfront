@@ -134,10 +134,10 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
 
       const ipOf = (c: Context) => clientIp(c, config);
 
-      const rateLimited = (c: Context, waitMs: number) => {
+      const rateLimited = (c: Context, waitMs: number, what = 'sign-in') => {
         const seconds = Math.max(1, Math.ceil(waitMs / 1000));
         c.header('Retry-After', String(seconds));
-        log.warn('sign-in rate limited', { ip: ipOf(c), retryAfterSeconds: seconds });
+        log.warn(`${what} rate limited`, { ip: ipOf(c), retryAfterSeconds: seconds });
         return new AppError(429, ERROR_CODES.rateLimited, 'Too many attempts. Try again later.', {
           retryAfterSeconds: seconds,
         });
@@ -436,7 +436,7 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
         const ip = ipOf(c);
         // Per-IP only, like passkey sign-in: a passkey cannot be guessed.
         const wait = limiter.retryAfterMs(ip, true);
-        if (wait > 0) throw rateLimited(c, wait);
+        if (wait > 0) throw rateLimited(c, wait, 'step-up');
         const account = requireAccount();
 
         limiter.begin(ip, true);
@@ -455,7 +455,7 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
         const body = await parseJson(c, stepUpPasswordRequestSchema);
         const ip = ipOf(c);
         const wait = limiter.retryAfterMs(ip);
-        if (wait > 0) throw rateLimited(c, wait);
+        if (wait > 0) throw rateLimited(c, wait, 'step-up');
         const account = requireAccount();
 
         limiter.begin(ip);

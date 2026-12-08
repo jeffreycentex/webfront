@@ -148,7 +148,9 @@ export function periodTotals(
     count: trips.length,
     miles,
     rate,
-    amountCents: rate === null ? null : amountCents(miles, rate),
+    // The sum of each trip's rounded amount, exactly as the CSV rows add up.
+    amountCents:
+      rate === null ? null : trips.reduce((sum, t) => sum + amountCents(t.miles, rate), 0),
   };
 }
 

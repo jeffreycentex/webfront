@@ -3,6 +3,7 @@ import { CornerDownLeft, Globe, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Kbd, cx, colourStyle, useHotkeys, useIsPhone } from '@/ui';
+import { useFinanceUnlocked } from '@/lib/financeLock';
 import { useFeatures } from '../context';
 import { buildOptions, pickOption, type ProviderResults, type SearchOption } from './searchLogic';
 
@@ -66,6 +67,16 @@ export function SearchBar({
   }, []);
   useHotkeys({ '/': () => inputRef.current?.focus() });
 
+  // The Finance lock hides expense results: re-run when it changes, and drop them at once
+
+  // when it locks (the providers only check the lock at query time).
+
+  const financeUnlocked = useFinanceUnlocked();
+
+  useEffect(() => {
+    if (!financeUnlocked) setGroups((gs) => gs.filter((g) => g.providerId !== 'finance'));
+  }, [financeUnlocked]);
+
   // Debounced provider search; late answers from an older query are ignored.
   useEffect(() => {
     const q = query.trim();
@@ -85,7 +96,7 @@ export function SearchBar({
       setGroups(settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : [])));
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [query, searchProviders]);
+  }, [query, searchProviders, financeUnlocked]);
 
   const options = useMemo(() => buildOptions(query, groups, engine), [query, groups, engine]);
   // Keep the cursor on the first option whenever the list changes under the user.

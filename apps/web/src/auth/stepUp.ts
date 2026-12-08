@@ -7,7 +7,13 @@ import {
 } from '@webfront/shared';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
-import { ApiRequestError, apiFetch, isUnreachable, NetworkError } from '../lib/api';
+import {
+  ApiRequestError,
+  apiFetch,
+  isUnreachable,
+  NetworkError,
+  notifyUnauthorized,
+} from '../lib/api';
 import { passkeysSupported } from './deps';
 import { localVerifier, type LocalVerifier } from './localVerifier';
 
@@ -68,6 +74,8 @@ function fromApiError(err: unknown, fallback: string): StepUpError {
       return new StepUpError('wrong_password', 'Wrong password.', undefined, { cause: err });
     }
     if (err.status === 401) {
+      // The session ended (revoked or expired): let the app move to the sign-in screen.
+      notifyUnauthorized('/api/auth/step-up');
       return new StepUpError('signed_out', 'You are signed out.', undefined, { cause: err });
     }
   }

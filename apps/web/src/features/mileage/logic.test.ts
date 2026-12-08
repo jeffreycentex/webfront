@@ -244,3 +244,45 @@ describe('suggestions and search scoring', () => {
     expect(matchScore('Braunfels', 'xyz')).toBe(0);
   });
 });
+
+describe('review fixes', () => {
+  it('the period amount is the sum of the per-trip amounts the CSV shows', async () => {
+    const { buildCsvRows } = await import('./logic');
+    const DEC = { kind: 'month', year: 2026, month: 12 } as const;
+    const trips = Array.from({ length: 20 }, (_, i) => ({
+      id: `t${String(i).padStart(2, '0')}`,
+      date: '2026-12-03',
+      from: 'A',
+      to: 'B',
+      miles: 12.3,
+      purpose: '',
+      roundTrip: false,
+      notes: '',
+      routeId: null,
+    }));
+    const totals = periodTotals(trips, DEC, { '2026': 0.725 });
+    const { rows } = buildCsvRows(trips as never, DEC, { '2026': 0.725 });
+    const csvSum = rows.reduce((s, r) => s + Math.round(Number(r[r.length - 1]) * 100), 0);
+    expect(totals.amountCents).toBe(csvSum);
+    expect(totals.amountCents).toBe(20 * 892); // 12.3 × 0.725 = 8.9175 → $8.92 each
+  });
+
+  it('turning round trip on and off gives back the exact one-way distance', async () => {
+    const { toggleRoundTrip, draftOneWayMiles } = await import('./TripFields');
+    const d = {
+      date: '2026-12-07',
+      from: 'A',
+      to: 'B',
+      miles: '12.3',
+      roundTrip: false,
+      purpose: '',
+      notes: '',
+    };
+    const on = toggleRoundTrip(d, true);
+    expect(on.miles).toBe('24.6');
+    expect(draftOneWayMiles(on, 24.6)).toBe(12.3);
+    expect(toggleRoundTrip(on, false).miles).toBe('12.3');
+    const odd = toggleRoundTrip({ ...d, miles: '12.3', roundTrip: true }, false);
+    expect(odd.miles).toBe('6.2'); // typed as a round-trip total: halved and rounded
+  });
+});
