@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { localToday } from '@/lib/periods';
-import { Button, Checkbox, Field, Input, Panel, Toolbar, cx, useToast } from '@/ui';
-import { defaultRouteName, entryMiles, formatMiles, parseMiles } from './logic';
+import { Button, Checkbox, Field, Input, Panel, Select, useToast } from '@/ui';
+import { defaultRouteName, entryMiles, formatMiles, parseMiles, routeOptionLabel } from './logic';
 import { addRoute, addTrip, deleteTrip, type MileageRoute } from './store';
 import {
   TripFields,
@@ -96,20 +96,26 @@ export function LogTripForm({
     <Panel title="Log a trip" flush={false}>
       <form onSubmit={submit} aria-label="Log a trip" className="flex flex-col gap-2">
         {routes.length > 0 && (
-          <Toolbar label="Saved routes" className="gap-1">
-            {routes.map((r) => (
-              <Button
-                key={r.id}
-                size="sm"
-                aria-pressed={routeId === r.id}
-                onClick={() => pick(r)}
-                className={cx('max-w-full', routeId === r.id && 'border-accent bg-accent-soft')}
+          <Field label="Saved route" className="max-w-xl">
+            {(p) => (
+              <Select
+                {...p}
+                value={routeId ?? ''}
+                onChange={(e) => {
+                  const r = routes.find((x) => x.id === e.target.value);
+                  if (r) pick(r);
+                  else setRouteId(null);
+                }}
               >
-                <span className="truncate">{r.name}</span>
-                <span className="shrink-0 text-fg-3 tabular-nums">{formatMiles(r.miles)} mi</span>
-              </Button>
-            ))}
-          </Toolbar>
+                <option value="">None (type the trip below)</option>
+                {routes.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {routeOptionLabel(r)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         )}
         <TripFields
           draft={draft}

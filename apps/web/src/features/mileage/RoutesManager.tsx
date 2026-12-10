@@ -11,7 +11,14 @@ import {
   useIsPhone,
   useToast,
 } from '@/ui';
-import { defaultRouteName, formatMiles, milesError, milesInputText, parseMiles } from './logic';
+import {
+  defaultRouteName,
+  formatMiles,
+  matchScore,
+  milesError,
+  milesInputText,
+  parseMiles,
+} from './logic';
 import {
   addRoute,
   deleteRoute,
@@ -21,7 +28,13 @@ import {
   type MileageRoute,
 } from './store';
 
-/** Saved routes: add, edit, delete (Undo) and reorder. Editing never changes logged trips. */
+/** A filter box is shown above the list once there are more routes than this. */
+export const FILTER_FROM = 8;
+
+/**
+ * Saved routes: add, edit, delete (Undo), reorder (the order of the dropdowns) and filter.
+ * Editing never changes logged trips. Reordering is off while a filter is applied.
+ */
 export function RoutesManager({
   routes,
   purposes,
@@ -32,6 +45,13 @@ export function RoutesManager({
   const { toast } = useToast();
   // null: closed; 'new': adding; otherwise the route being edited.
   const [editing, setEditing] = useState<MileageRoute | 'new' | null>(null);
+  const [filter, setFilter] = useState('');
+  const q = filter.trim();
+  const shown = q
+    ? routes.filter((r) =>
+        [r.name, r.from, r.to, r.defaultPurpose].some((t) => matchScore(t, q) > 0),
+      )
+    : routes;
 
   const del = (r: MileageRoute) => {
     void deleteRoute(r.id);
@@ -57,52 +77,71 @@ export function RoutesManager({
           Save trips you make often, like home to the office, to log them with one tap.
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-line" aria-label="Saved routes">
-          {routes.map((r, i) => (
-            <li
-              key={r.id}
-              className="flex min-h-(--row-h) items-center gap-1 px-2 py-0.5 text-sm max-sm:px-3"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{r.name}</p>
-                <p className="truncate text-xs text-fg-3">
-                  {[r.from && r.to ? `${r.from} → ${r.to}` : r.from || r.to, r.defaultPurpose]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              </div>
-              <span className="shrink-0 text-xs text-fg-2 tabular-nums">
-                {formatMiles(r.miles)} mi
-              </span>
-              <IconButton
-                size="sm"
-                label={`Move ${r.name} up`}
-                icon={<ArrowUp />}
-                disabled={i === 0}
-                onClick={() => void moveRoute(routes, r.id, -1)}
+        <>
+          {routes.length > FILTER_FROM && (
+            <div className="border-b border-line px-2 py-1.5 max-sm:px-3">
+              <Input
+                type="search"
+                aria-label="Filter saved routes"
+                placeholder={`Filter ${routes.length} routes`}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
               />
-              <IconButton
-                size="sm"
-                label={`Move ${r.name} down`}
-                icon={<ArrowDown />}
-                disabled={i === routes.length - 1}
-                onClick={() => void moveRoute(routes, r.id, 1)}
-              />
-              <IconButton
-                size="sm"
-                label={`Edit ${r.name}`}
-                icon={<Pencil />}
-                onClick={() => setEditing(r)}
-              />
-              <IconButton
-                size="sm"
-                label={`Delete ${r.name}`}
-                icon={<Trash2 />}
-                onClick={() => del(r)}
-              />
-            </li>
-          ))}
-        </ul>
+            </div>
+          )}
+          {shown.length === 0 && (
+            <p className="px-3 py-2 text-xs text-fg-3">No routes match “{q}”.</p>
+          )}
+          <ul className="divide-y divide-line" aria-label="Saved routes">
+            {shown.map((r) => {
+              const i = routes.indexOf(r);
+              return (
+                <li
+                  key={r.id}
+                  className="flex min-h-(--row-h) items-center gap-1 px-2 py-0.5 text-sm max-sm:px-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{r.name}</p>
+                    <p className="truncate text-xs text-fg-3">
+                      {[r.from && r.to ? `${r.from} → ${r.to}` : r.from || r.to, r.defaultPurpose]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs text-fg-2 tabular-nums">
+                    {formatMiles(r.miles)} mi
+                  </span>
+                  <IconButton
+                    size="sm"
+                    label={`Move ${r.name} up`}
+                    icon={<ArrowUp />}
+                    disabled={i === 0 || q !== ''}
+                    onClick={() => void moveRoute(routes, r.id, -1)}
+                  />
+                  <IconButton
+                    size="sm"
+                    label={`Move ${r.name} down`}
+                    icon={<ArrowDown />}
+                    disabled={i === routes.length - 1 || q !== ''}
+                    onClick={() => void moveRoute(routes, r.id, 1)}
+                  />
+                  <IconButton
+                    size="sm"
+                    label={`Edit ${r.name}`}
+                    icon={<Pencil />}
+                    onClick={() => setEditing(r)}
+                  />
+                  <IconButton
+                    size="sm"
+                    label={`Delete ${r.name}`}
+                    icon={<Trash2 />}
+                    onClick={() => del(r)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
       <RouteSheet editing={editing} purposes={purposes} onClose={() => setEditing(null)} />
     </Panel>

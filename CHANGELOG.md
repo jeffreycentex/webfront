@@ -2,6 +2,16 @@
 
 Notable changes to Webfront. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Webfront is not versioned yet, so entries are grouped by date.
 
+## 2026-12-10
+
+### Changed
+
+- **Mileage: saved routes are picked from a dropdown** instead of a row of buttons, on the Mileage page and in the home-page panel, so 40–60+ routes stay usable (on iPhone and iPad it opens the system picker). The home-page panel logs the chosen route for today with an optional purpose and round trip, and remembers the last route per device. The Saved routes list gets a filter box once there are more than eight.
+
+### Fixed
+
+- **iOS Safari: long pages could not be scrolled, and the home-screen app shifted down after switching apps.** The previous scroll fix pinned the page body (`position: fixed`), which iOS mishandles after the keyboard closes or the app resumes. The body is no longer pinned. The underlying cause of the original bug is fixed instead: visually hidden labels and checkboxes inside the page were positioned against the document and made it thousands of pixels taller than the window, so links and scripts could scroll it; the scrolling page area is now their positioning container. As a safety net for iOS, the window is put back at the top whenever it moves (except while typing, so iOS can still keep a field above the keyboard), including when the home-screen app comes back to the front.
+
 ## 2026-12-08
 
 ### Added

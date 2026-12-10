@@ -48,8 +48,10 @@ export function logFromRoute(
   route: MileageRoute,
   date: string,
   roundTrip = false,
+  purpose?: string,
 ): Promise<MileageTrip> {
-  return addTrip(tripFromRoute(route, date, roundTrip));
+  const trip = tripFromRoute(route, date, roundTrip);
+  return addTrip(purpose?.trim() ? { ...trip, purpose } : trip);
 }
 
 export const deleteTrip = (id: string) => remove('mileageTrips', id);
