@@ -39,7 +39,7 @@ export interface TagChipProps {
 export function TagChip({ label, colour, onClick, onRemove, className }: TagChipProps) {
   const style = colourStyle(colour ?? colourForLabel(label));
   const cls = cx(
-    'inline-flex h-4 max-w-full items-center gap-0.5 rounded-sm border border-[color:color-mix(in_oklab,var(--c)_35%,transparent)] bg-[var(--c-soft)] px-1.5 text-2xs font-medium leading-none text-fg max-sm:h-6',
+    'inline-flex h-4 max-w-full items-center gap-0.5 rounded-sm border border-[color:color-mix(in_oklab,var(--c)_35%,transparent)] bg-[var(--c-soft)] px-1.5 text-2xs font-medium leading-none text-fg touch:h-6',
     className,
   );
   const text = <span className="truncate">{label}</span>;
@@ -266,7 +266,7 @@ export function ColourPicker({
             }}
             style={c ? colourStyle(c) : undefined}
             className={cx(
-              'inline-flex size-[18px] items-center justify-center rounded-full border-2 transition-transform hover:scale-110 max-sm:size-8',
+              'inline-flex size-[18px] items-center justify-center rounded-full border-2 transition-transform hover:scale-110 touch:size-8',
               c ? 'bg-[var(--c)]' : 'bg-surface',
               selected ? 'border-fg' : 'border-transparent',
               !c && 'border-dashed !border-line-strong',
@@ -339,7 +339,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        'inline-flex h-4 items-center rounded-full px-1.5 font-mono text-2xs font-medium leading-none tabular-nums',
+        'inline-flex h-4 shrink-0 items-center whitespace-nowrap rounded-full px-1.5 font-mono text-2xs font-medium leading-none tabular-nums',
         tone === 'neutral' && 'bg-surface-3 text-fg-2',
         tone === 'accent' && 'bg-accent-soft text-accent-text',
         tone === 'ok' && 'bg-ok-soft text-ok-text',

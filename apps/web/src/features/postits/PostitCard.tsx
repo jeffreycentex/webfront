@@ -96,7 +96,8 @@ export function PostitCard({
     );
   };
 
-  const btn = 'sm:opacity-0 sm:group-hover/note:opacity-100 sm:group-focus-within/note:opacity-100';
+  const btn =
+    'can-hover:opacity-0 can-hover:group-hover/note:opacity-100 can-hover:group-focus-within/note:opacity-100';
 
   return (
     <div

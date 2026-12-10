@@ -147,7 +147,7 @@ export function TaskRow(props: TaskRowProps) {
                     label={`${task.title} actions`}
                     icon={<MoreHorizontal />}
                     size="sm"
-                    className="sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100"
+                    className="can-hover:opacity-0 can-hover:group-focus-within/row:opacity-100 can-hover:group-hover/row:opacity-100"
                   />
                 }
               />
@@ -157,7 +157,7 @@ export function TaskRow(props: TaskRowProps) {
               icon={<Trash2 />}
               size="sm"
               onClick={props.onDelete}
-              className="sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100"
+              className="can-hover:opacity-0 can-hover:group-focus-within/row:opacity-100 can-hover:group-hover/row:opacity-100"
             />
           </>
         )}

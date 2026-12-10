@@ -380,7 +380,7 @@ function SortableRow({
           <DragHandle
             ref={s.setActivatorNodeRef}
             aria-label={`Drag ${b.title}`}
-            className="sm:opacity-0 sm:focus:opacity-100 sm:group-hover/row:opacity-100 sm:group-focus-within/row:opacity-100"
+            className="can-hover:opacity-0 can-hover:focus:opacity-100 can-hover:group-hover/row:opacity-100 can-hover:group-focus-within/row:opacity-100"
             {...s.attributes}
             {...s.listeners}
           />

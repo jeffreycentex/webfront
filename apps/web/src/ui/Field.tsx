@@ -132,7 +132,7 @@ export function Checkbox({ label, indeterminate, className, id, ...rest }: Check
         className,
       )}
     >
-      <span className="relative inline-flex size-4 shrink-0 items-center justify-center max-sm:size-[22px]">
+      <span className="relative inline-flex size-4 shrink-0 items-center justify-center touch:size-[22px]">
         <input
           id={cid}
           type="checkbox"
@@ -191,15 +191,15 @@ export function Switch({
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cx(
-          'relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 max-sm:h-6 max-sm:w-[42px]',
+          'relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 touch:h-6 touch:w-[42px]',
           checked ? 'border-accent bg-accent' : 'border-line-strong bg-surface-3',
         )}
       >
         <span
           aria-hidden
           className={cx(
-            'absolute left-0.5 size-3 rounded-full bg-white shadow-sm transition-transform max-sm:size-[18px]',
-            checked ? 'translate-x-3 max-sm:translate-x-[18px]' : 'translate-x-0',
+            'absolute left-0.5 size-3 rounded-full bg-white shadow-sm transition-transform touch:size-[18px]',
+            checked ? 'translate-x-3 touch:translate-x-[18px]' : 'translate-x-0',
           )}
         />
       </button>

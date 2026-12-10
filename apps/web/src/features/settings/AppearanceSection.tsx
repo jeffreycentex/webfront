@@ -172,9 +172,10 @@ function ThemePicker() {
 }
 
 function DeviceChoices() {
-  const [sidebar, setSidebar] = useState(() =>
-    safeGet('wf.sidebar') === 'collapsed' ? 'collapsed' : 'expanded',
-  );
+  const [sidebar, setSidebar] = useState(() => {
+    const v = safeGet('wf.sidebar');
+    return v === 'collapsed' || v === 'expanded' ? v : 'auto';
+  });
   const [density, setDensity] = useState(() =>
     safeGet('wf.density') === 'comfortable' ? 'comfortable' : 'compact',
   );
@@ -190,6 +191,7 @@ function DeviceChoices() {
             window.dispatchEvent(new StorageEvent('storage', { key: 'wf.sidebar' }));
           }}
         >
+          <option value="auto">Automatic (icons on narrower screens)</option>
           <option value="expanded">Expanded</option>
           <option value="collapsed">Collapsed</option>
         </Select>

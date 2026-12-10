@@ -164,7 +164,7 @@ export function ItemRow({
                   'max-sm:h-[44px] max-sm:w-[44px]',
                   staple
                     ? 'text-accent-text'
-                    : 'sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100',
+                    : 'can-hover:opacity-0 can-hover:group-focus-within/row:opacity-100 can-hover:group-hover/row:opacity-100',
                 )}
                 onClick={() => onToggleStaple(item, !staple)}
               />
@@ -184,7 +184,7 @@ export function ItemRow({
                 icon={<X />}
                 size="sm"
                 tooltip={false}
-                className="max-sm:hidden sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100"
+                className="max-sm:hidden can-hover:opacity-0 can-hover:group-focus-within/row:opacity-100 can-hover:group-hover/row:opacity-100"
                 onClick={() => onRemove(item)}
               />
             )}
