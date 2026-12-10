@@ -28,7 +28,7 @@ describe('ids', () => {
 
 describe('collection registry', () => {
   it('lists every collection exactly once, split by writability', () => {
-    expect(COLLECTION_NAMES).toHaveLength(15);
+    expect(COLLECTION_NAMES).toHaveLength(16);
     expect([...WRITABLE_COLLECTIONS, ...SERVER_OWNED_COLLECTIONS].sort()).toEqual(
       [...COLLECTION_NAMES].sort(),
     );
