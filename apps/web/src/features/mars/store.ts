@@ -1,4 +1,4 @@
-import { patch, put, remove, restore, type RecordOf } from '@/data';
+import { patch, put, reader, remove, restore, type RecordOf } from '@/data';
 import { fieldsFromDraft, type EntryDraft } from './logic';
 
 /** Data writes for the MARS net log. Times are UTC ISO instants. */
@@ -21,6 +21,14 @@ export interface SessionDetails extends SessionInfo {
 
 const nowIso = (now: number) => new Date(now).toISOString();
 
+/**
+ * The stored record, not the one last rendered: Pause, Resume and End pressed in quick
+ * succession must each see the previous one's write.
+ */
+async function latest(c: MarsCheckin): Promise<MarsCheckin> {
+  return (await reader.get('marsCheckins', c.id)) ?? c;
+}
+
 export function startCheckin(info: SessionInfo, now: number = Date.now()): Promise<MarsCheckin> {
   return put('marsCheckins', {
     net: info.net.trim(),
@@ -35,8 +43,12 @@ export function startCheckin(info: SessionInfo, now: number = Date.now()): Promi
   });
 }
 
-export function pauseCheckin(c: MarsCheckin, now: number = Date.now()): Promise<MarsCheckin> {
-  if (c.pausedAt || c.endedAt) return Promise.resolve(c);
+export async function pauseCheckin(
+  rendered: MarsCheckin,
+  now: number = Date.now(),
+): Promise<MarsCheckin> {
+  const c = await latest(rendered);
+  if (c.pausedAt || c.endedAt) return c;
   return patch('marsCheckins', c.id, { pausedAt: nowIso(now) });
 }
 
@@ -45,8 +57,12 @@ function pausedTotal(c: MarsCheckin, now: number): number {
   return c.pausedMs + (c.pausedAt ? Math.max(0, now - Date.parse(c.pausedAt)) : 0);
 }
 
-export function resumeCheckin(c: MarsCheckin, now: number = Date.now()): Promise<MarsCheckin> {
-  if (!c.pausedAt || c.endedAt) return Promise.resolve(c);
+export async function resumeCheckin(
+  rendered: MarsCheckin,
+  now: number = Date.now(),
+): Promise<MarsCheckin> {
+  const c = await latest(rendered);
+  if (!c.pausedAt || c.endedAt) return c;
   return patch('marsCheckins', c.id, { pausedMs: pausedTotal(c, now), pausedAt: null });
 }
 
@@ -60,11 +76,13 @@ export function saveDetails(c: MarsCheckin, d: Partial<SessionDetails>): Promise
 }
 
 /** End the net: closes an open pause and logs the entry. */
-export function endCheckin(
-  c: MarsCheckin,
+export async function endCheckin(
+  rendered: MarsCheckin,
   d: SessionDetails,
   now: number = Date.now(),
 ): Promise<MarsCheckin> {
+  const c = await latest(rendered);
+  if (c.endedAt) return c;
   return patch('marsCheckins', c.id, {
     net: d.net.trim(),
     freq: d.freq.trim(),
