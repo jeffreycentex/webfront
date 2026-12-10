@@ -525,7 +525,7 @@ function TreeRow({
             onNewChild();
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-fg-3 opacity-0 hover:bg-surface-3 hover:text-fg group-hover/row:opacity-100 max-sm:hidden"
+          className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-fg-3 can-hover:opacity-0 hover:bg-surface-3 hover:text-fg can-hover:group-hover/row:opacity-100 can-hover:group-focus-within/row:opacity-100 max-sm:hidden"
         >
           <Plus aria-hidden className="size-3" />
         </button>

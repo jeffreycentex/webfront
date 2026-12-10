@@ -18,7 +18,7 @@ export function buttonClasses(
   return cx(
     base,
     size === 'sm'
-      ? 'h-[calc(var(--control-h)-4px)] px-2 text-xs max-sm:h-[36px] max-sm:px-3 max-sm:text-sm'
+      ? 'h-[calc(var(--control-h)-4px)] px-2 text-xs touch:h-[36px] touch:px-3 touch:text-sm'
       : 'h-(--control-h) px-2.5 text-sm',
     variant === 'primary' &&
       'border-accent bg-accent text-accent-fg hover:bg-accent-hover hover:border-accent-hover',
@@ -71,7 +71,7 @@ export function IconButton({
       className={cx(
         buttonClasses(variant, size),
         '!px-0',
-        size === 'sm' ? 'w-[calc(var(--control-h)-4px)] max-sm:w-[36px]' : 'w-(--control-h)',
+        size === 'sm' ? 'w-[calc(var(--control-h)-4px)] touch:w-[36px]' : 'w-(--control-h)',
         className,
       )}
       {...rest}

@@ -195,7 +195,7 @@ export function ListRow({
           className={cx(
             'flex shrink-0 items-center gap-1 text-xs text-fg-3',
             revealTrailing &&
-              'sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100',
+              'can-hover:opacity-0 can-hover:group-focus-within/row:opacity-100 can-hover:group-hover/row:opacity-100',
           )}
         >
           {trailing}
@@ -220,7 +220,7 @@ export function DragHandle({ className, ...rest }: DragHandleProps) {
       type="button"
       aria-label="Drag to reorder"
       className={cx(
-        'inline-flex h-5 w-4 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-fg-3 hover:bg-surface-3 hover:text-fg active:cursor-grabbing max-sm:h-10 max-sm:w-8',
+        'inline-flex h-5 w-4 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-fg-3 hover:bg-surface-3 hover:text-fg active:cursor-grabbing touch:h-10 touch:w-8',
         className,
       )}
       {...rest}

@@ -23,7 +23,7 @@ import { syncNow, useDataGeneration, useSyncStatus } from '../data';
 import { useFeatures } from '../features/context';
 import type { Command, NavEntry } from '../features/types';
 import { cx } from '../lib/cx';
-import { useIsPhone } from '../lib/online';
+import { useIsPhone, useMediaQuery } from '../lib/online';
 import { safeStorage } from '../lib/platform';
 import { ShellContext, type ShellActions } from '../lib/shell';
 import { useTheme, type ThemePreference } from '../lib/theme';
@@ -44,6 +44,11 @@ import { OnlineIndicator, SyncIndicator } from './SyncIndicator';
 import { UpdatePrompt } from './UpdatePrompt';
 
 const SIDEBAR_KEY = 'wf.sidebar';
+/** Automatic sidebar: icons only below this width. */
+export const SIDEBAR_AUTO_COLLAPSE = '(max-width: 1099px)';
+export function sidebarPref(raw: string | null): 'auto' | 'collapsed' | 'expanded' {
+  return raw === 'collapsed' || raw === 'expanded' ? raw : 'auto';
+}
 
 /** App chrome: slim sidebar (desktop) or bottom tab bar (phone), header, palette, cheat sheet. */
 export function Layout() {
@@ -53,9 +58,19 @@ export function Layout() {
   const navigation = useNavigation();
   const auth = useAuth();
   const phone = useIsPhone();
+  // A short, wide screen (the closed iPhone Duo or any phone held sideways): the tabs move to a
+  // rail on the side, so the bottom bar does not take a fifth of the height.
+  const shortLandscape = useMediaQuery(SHORT_LANDSCAPE);
+  const railTabs = phone && shortLandscape;
   const theme = useTheme();
 
-  const [collapsed, setCollapsed] = useState(() => safeStorage.get(SIDEBAR_KEY) === 'collapsed');
+  // 'collapsed' / 'expanded' when chosen (Collapse button or Settings); otherwise automatic:
+  // icons only on mid-size screens (e.g. the open iPhone Duo), labels on wide ones.
+  const [sidebarChoice, setSidebarChoice] = useState(() =>
+    sidebarPref(safeStorage.get(SIDEBAR_KEY)),
+  );
+  const midWidth = useMediaQuery(SIDEBAR_AUTO_COLLAPSE);
+  const collapsed = sidebarChoice === 'auto' ? midWidth : sidebarChoice === 'collapsed';
   const [palette, setPalette] = useState<{ open: boolean; query: string }>({
     open: false,
     query: '',
@@ -76,17 +91,16 @@ export function Layout() {
   // Settings changes the stored default in this tab and announces it with a `storage` event.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === SIDEBAR_KEY) setCollapsed(safeStorage.get(SIDEBAR_KEY) === 'collapsed');
+      if (e.key === SIDEBAR_KEY) setSidebarChoice(sidebarPref(safeStorage.get(SIDEBAR_KEY)));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const toggleSidebar = () => {
-    setCollapsed((c) => {
-      safeStorage.set(SIDEBAR_KEY, c ? 'expanded' : 'collapsed');
-      return !c;
-    });
+    const next = collapsed ? 'expanded' : 'collapsed';
+    safeStorage.set(SIDEBAR_KEY, next);
+    setSidebarChoice(next);
   };
 
   const actions = useMemo<ShellActions>(
@@ -177,6 +191,7 @@ export function Layout() {
       </a>
       <div className="flex h-dvh overflow-clip bg-bg">
         {!phone && <Sidebar nav={nav} collapsed={collapsed} onToggle={toggleSidebar} />}
+        {railTabs && <TabBar nav={nav} vertical />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Header
             phone={phone}
@@ -208,7 +223,7 @@ export function Layout() {
           >
             <Outlet key={dataGeneration} />
           </main>
-          {phone && <TabBar nav={nav} />}
+          {phone && !railTabs && <TabBar nav={nav} />}
         </div>
       </div>
       <CommandPalette
@@ -269,7 +284,7 @@ function Sidebar({
             onClick={onToggle}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed}
-            className="flex h-6 w-full items-center gap-2 rounded-md px-2 text-xs text-fg-3 hover:bg-surface-2 hover:text-fg"
+            className="flex h-6 w-full items-center gap-2 rounded-md px-2 text-xs text-fg-3 hover:bg-surface-2 hover:text-fg touch:h-[44px]"
           >
             {collapsed ? (
               <PanelLeftOpen aria-hidden className="size-4" />
@@ -295,7 +310,7 @@ function NavItem({ entry, collapsed }: { entry: NavEntry; collapsed: boolean }) 
       style={colourStyle(colourForLabel(label))}
       className={({ isActive }) =>
         cx(
-          'group relative flex h-[26px] items-center gap-2 rounded-md px-2 text-sm font-medium no-underline transition-colors',
+          'group relative flex h-[26px] items-center gap-2 rounded-md px-2 text-sm font-medium no-underline transition-colors touch:h-[44px]',
           isActive ? 'bg-[var(--c-soft)] text-fg' : 'text-fg-2 hover:bg-surface-2 hover:text-fg',
         )
       }
@@ -451,6 +466,8 @@ function UserMenu({ onShortcuts }: { onShortcuts: () => void }) {
 }
 
 const TAB_LIMIT = 5;
+/** Short and landscape: phone tabs become a side rail (see Layout). */
+export const SHORT_LANDSCAPE = '(max-height: 520px) and (orientation: landscape)';
 
 /** Phone tab bar order: `phoneOrder` first (Home, Shopping, Tasks, Bookmarks), then desktop order. */
 export function phoneNav(nav: readonly NavEntry[]): NavEntry[] {
@@ -464,7 +481,7 @@ function useNavBadge(entry: NavEntry): number {
   return n && n > 0 ? n : 0;
 }
 
-function TabLink({ entry }: { entry: NavEntry }) {
+function TabLink({ entry, vertical = false }: { entry: NavEntry; vertical?: boolean }) {
   const n = entry;
   const badge = useNavBadge(n);
   return (
@@ -474,7 +491,8 @@ function TabLink({ entry }: { entry: NavEntry }) {
       style={colourStyle(colourForLabel(n.label))}
       className={({ isActive }) =>
         cx(
-          'flex h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-2xs font-medium no-underline',
+          'flex min-w-0 flex-col items-center justify-center gap-0.5 text-2xs font-medium no-underline',
+          vertical ? 'h-[52px] w-full shrink-0' : 'h-[56px] flex-1',
           isActive ? 'text-fg' : 'text-fg-3',
         )
       }
@@ -504,7 +522,7 @@ function TabLink({ entry }: { entry: NavEntry }) {
   );
 }
 
-function TabBar({ nav: desktopNav }: { nav: NavEntry[] }) {
+function TabBar({ nav: desktopNav, vertical = false }: { nav: NavEntry[]; vertical?: boolean }) {
   const location = useLocation();
   const nav = useMemo(() => phoneNav(desktopNav), [desktopNav]);
   const overflow = nav.length > TAB_LIMIT;
@@ -513,20 +531,29 @@ function TabBar({ nav: desktopNav }: { nav: NavEntry[] }) {
   const navigate = useNavigate();
   const restActive = rest.some((n) => currentNav([n], location.pathname));
   return (
-    <nav aria-label="Main" className="flex shrink-0 border-t border-line bg-surface pb-safe">
+    <nav
+      aria-label="Main"
+      className={cx(
+        'flex shrink-0 bg-surface',
+        vertical
+          ? 'scroll-thin w-[64px] flex-col overflow-y-auto border-r border-line pl-safe pt-safe pb-safe'
+          : 'border-t border-line pb-safe',
+      )}
+    >
       {primary.map((n) => (
-        <TabLink key={n.path} entry={n} />
+        <TabLink key={n.path} entry={n} vertical={vertical} />
       ))}
       {overflow && (
         <DropdownMenu
           label="More"
-          placement="top-end"
+          placement={vertical ? 'right' : 'top-end'}
           trigger={
             <button
               type="button"
               aria-label="More"
               className={cx(
-                'flex h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-2xs font-medium',
+                'flex min-w-0 flex-col items-center justify-center gap-0.5 text-2xs font-medium',
+                vertical ? 'h-[52px] w-full shrink-0' : 'h-[56px] flex-1',
                 restActive ? 'text-fg' : 'text-fg-3',
               )}
             >

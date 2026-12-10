@@ -20,6 +20,21 @@
  *   Never build Tailwind class names from colour keys; use colourStyle() + bg-[var(--c-soft)].
  */
 @custom-variant dark (&:where(.dark, .dark *));
+/*
+ * `touch:` finger-sized controls: phone widths, or any device without a mouse (the open iPhone
+ * Duo, iPads), whatever its width. `can-hover:` the device has a mouse and is not phone-sized;
+ * use it for things revealed on hover, so a touchscreen always shows them.
+ */
+@custom-variant touch {
+  @media (max-width: 639px), (hover: none) and (pointer: coarse) {
+    @slot;
+  }
+}
+@custom-variant can-hover {
+  @media (min-width: 640px) and (hover: hover) {
+    @slot;
+  }
+}
 
 :root,
 .light,
@@ -871,12 +886,14 @@
 
 :root {
   font-size: 13px;
-  /* Control and row heights. Compact on desktop, finger-sized on phones. */
+  /* Control and row heights. Compact with a mouse, finger-sized on phones and touchscreens. */
   --control-h: 26px;
   --row-h: 24px;
   --header-h: 38px;
 }
-@media (max-width: 639px) {
+/* Phone widths and touchscreens without a mouse (open iPhone Duo, iPads). Keep in step with the
+   `touch:` variant above. */
+@media (max-width: 639px), (hover: none) and (pointer: coarse) {
   :root {
     --control-h: 40px;
     --row-h: 44px;
@@ -1030,6 +1047,9 @@
   }
   .pt-safe {
     padding-top: env(safe-area-inset-top);
+  }
+  .pl-safe {
+    padding-left: env(safe-area-inset-left);
   }
   /* Micro-label used by panel headers and section titles. */
   .label-caps {

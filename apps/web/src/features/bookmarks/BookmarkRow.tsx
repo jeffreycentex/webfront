@@ -128,7 +128,7 @@ export function BookmarkRow({
         {b.isService && <ServiceDot status={status} />}
       </span>
       {actions && (
-        <span className="flex shrink-0 items-center sm:opacity-0 sm:group-focus-within/row:opacity-100 sm:group-hover/row:opacity-100">
+        <span className="flex shrink-0 items-center can-hover:opacity-0 can-hover:group-focus-within/row:opacity-100 can-hover:group-hover/row:opacity-100">
           {actions}
         </span>
       )}

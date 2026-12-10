@@ -58,7 +58,7 @@ export default function ShoppingWidget() {
         ) : (
           <span className="truncate text-xs font-semibold">{active.name}</span>
         )}
-        <span className="ml-auto text-xs tabular-nums text-fg-2">
+        <span className="ml-auto shrink-0 whitespace-nowrap text-xs tabular-nums text-fg-2">
           {checked.length} of {total}
         </span>
         <StaplesButton
