@@ -11,7 +11,7 @@ import { localToday } from '@/lib/periods';
 import { ToastProvider } from '@/ui';
 import { MileagePage } from './MileagePage';
 import MileageSettings from './MileageSettings';
-import MileageWidget from './MileageWidget';
+import MileageWidget, { LAST_ROUTE_KEY } from './MileageWidget';
 import { mileageSearchProvider } from './search';
 
 beforeEach(clearLocalData);
@@ -43,8 +43,9 @@ describe('Mileage page', () => {
     const user = userEvent.setup();
     const route = await addRoute(NB, 32);
     wrap(<MileagePage />);
-    const routes = await screen.findByRole('toolbar', { name: 'Saved routes' });
-    await user.click(within(routes).getByRole('button', { name: /New Braunfels → Business/ }));
+    const picker = await screen.findByLabelText('Saved route');
+    expect(within(picker).getByRole('option', { name: `${NB} (32 mi)` })).toBeInTheDocument();
+    await user.selectOptions(picker, route.id);
     expect(screen.getByLabelText('From')).toHaveValue('New Braunfels');
     expect(screen.getByLabelText('Miles')).toHaveValue('32');
     expect(screen.getByLabelText('Purpose')).toHaveValue('Clinic');
@@ -67,10 +68,9 @@ describe('Mileage page', () => {
 
   it('round trip doubles the miles shown and stored, and halves them back', async () => {
     const user = userEvent.setup();
-    await addRoute(NB, 32);
+    const route = await addRoute(NB, 32);
     wrap(<MileagePage />);
-    const routes = await screen.findByRole('toolbar', { name: 'Saved routes' });
-    await user.click(within(routes).getByRole('button', { name: /New Braunfels → Business/ }));
+    await user.selectOptions(await screen.findByLabelText('Saved route'), route.id);
     const rt = screen.getByRole('switch', { name: 'Round trip' });
     await user.click(rt);
     expect(screen.getByLabelText('Miles')).toHaveValue('64');
@@ -213,12 +213,14 @@ describe('Mileage page', () => {
 });
 
 describe('Mileage widget', () => {
-  it('logs a route for today with one tap; Undo removes it', async () => {
+  it('logs the chosen route for today; Undo removes it', async () => {
     const user = userEvent.setup();
     const route = await addRoute(NB, 32);
     wrap(<MileageWidget />, '/');
     expect(await screen.findByTestId('mileage-month-miles')).toHaveTextContent('0 mi');
-    await user.click(screen.getByRole('button', { name: `Log ${NB}, 32 mi` }));
+    expect(screen.getByLabelText('Route')).toHaveValue(route.id);
+    expect(screen.getByLabelText('Purpose')).toHaveAttribute('placeholder', 'Clinic');
+    await user.click(screen.getByRole('button', { name: 'Log for today' }));
     await waitFor(async () => expect(await liveTrips()).toHaveLength(1));
     expect((await liveTrips())[0]).toMatchObject({
       date: localToday(),
@@ -238,7 +240,9 @@ describe('Mileage widget', () => {
     );
   });
 
-  it('shows at most 6 routes, and a hint when there are none', async () => {
+  it('lists every saved route, logs with a typed purpose and round trip, and remembers the route', async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem(LAST_ROUTE_KEY);
     const { unmount } = wrap(<MileageWidget />, '/');
     expect(await screen.findByRole('link', { name: 'Mileage page' })).toHaveAttribute(
       'href',
@@ -246,10 +250,59 @@ describe('Mileage widget', () => {
     );
     unmount();
     let last: string | null = null;
-    for (let i = 0; i < 8; i++) last = (await addRoute(`R${i}`, i, { after: last })).sortKey;
+    const ids: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      const r = await addRoute(`R${i}`, i + 1, { after: last });
+      last = r.sortKey;
+      ids.push(r.id);
+    }
+    const first = wrap(<MileageWidget />, '/');
+    const picker = await screen.findByLabelText('Route');
+    await waitFor(() => expect(within(picker).getAllByRole('option')).toHaveLength(60));
+    await user.selectOptions(picker, ids[41]!);
+    await user.type(screen.getByLabelText('Purpose'), 'Helped with the copier');
+    await user.click(screen.getByRole('switch', { name: 'Round trip' }));
+    await user.click(screen.getByRole('button', { name: 'Log for today' }));
+    await waitFor(async () => expect(await liveTrips()).toHaveLength(1));
+    expect((await liveTrips())[0]).toMatchObject({
+      routeId: ids[41],
+      miles: 84,
+      roundTrip: true,
+      purpose: 'Helped with the copier',
+    });
+    expect(screen.getByLabelText('Purpose')).toHaveValue('');
+    first.unmount();
     wrap(<MileageWidget />, '/');
-    const group = await screen.findByRole('group', { name: 'Log a trip for today' });
-    await waitFor(() => expect(within(group).getAllByRole('button')).toHaveLength(6));
+    expect(await screen.findByLabelText('Route')).toHaveValue(ids[41]);
+  });
+});
+
+describe('Saved routes filter', () => {
+  it('filters a long list and turns reordering off while filtering', async () => {
+    const user = userEvent.setup();
+    let last: string | null = null;
+    for (const n of [
+      'Home → Office',
+      'Office → Clinic',
+      'Clinic → Home',
+      'A → B',
+      'C → D',
+      'E → F',
+      'G → H',
+      'I → J',
+      'K → L',
+    ]) {
+      last = (await addRoute(n, 5, { after: last })).sortKey;
+    }
+    wrap(<MileagePage />);
+    const filter = await screen.findByLabelText('Filter saved routes');
+    await user.type(filter, 'home');
+    const list = screen.getByRole('list', { name: 'Saved routes' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
+    expect(within(list).getByRole('button', { name: 'Move Clinic → Home up' })).toBeDisabled();
+    await user.clear(filter);
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(9));
+    expect(within(list).getByRole('button', { name: 'Move Clinic → Home up' })).toBeEnabled();
   });
 });
 

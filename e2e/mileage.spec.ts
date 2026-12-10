@@ -40,10 +40,8 @@ test('mileage: route, page and widget logging, round trip, rate and month CSV', 
 
   // Log it from the page.
   const form = page.getByRole('form', { name: 'Log a trip' });
-  const routeButton = form
-    .getByRole('toolbar', { name: 'Saved routes' })
-    .getByRole('button', { name: new RegExp(s) });
-  await routeButton.click();
+  const pickRoute = () => form.getByLabel('Saved route').selectOption({ label: `${name} (32 mi)` });
+  await pickRoute();
   await expect(form.getByLabel('Miles')).toHaveValue('32');
   await expect(form.getByLabel('Purpose')).toHaveValue(purpose);
   await form.getByRole('button', { name: 'Log trip' }).click();
@@ -51,7 +49,7 @@ test('mileage: route, page and widget logging, round trip, rate and month CSV', 
   await expect(trips.getByRole('listitem').filter({ hasText: purpose })).toHaveCount(1);
 
   // A round trip from the same route.
-  await routeButton.click();
+  await pickRoute();
   await form.getByRole('switch', { name: 'Round trip' }).click();
   await expect(form.getByLabel('Miles')).toHaveValue('64');
   await form.getByLabel('Miles').press('Enter');
@@ -60,10 +58,11 @@ test('mileage: route, page and widget logging, round trip, rate and month CSV', 
     trips.getByRole('listitem').filter({ hasText: purpose }).filter({ hasText: 'Round trip' }),
   ).toHaveCount(1);
 
-  // One tap on the dashboard widget, with Undo offered.
+  // The home-page panel: pick the route, log for today, with Undo offered.
   await goTo(page, 'Home');
-  const widget = page.getByRole('group', { name: 'Log a trip for today' });
-  await widget.getByRole('button', { name: `Log ${name}, 32 mi` }).click();
+  const widget = page.getByRole('form', { name: 'Log a trip for today' });
+  await widget.getByLabel('Route').selectOption({ label: `${name} (32 mi)` });
+  await widget.getByRole('button', { name: 'Log for today' }).click();
   const toast = page.getByRole('status').filter({ hasText: `Logged ${name}, 32 mi` });
   await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible();
   await expect(toast.getByRole('button', { name: 'Edit trip' })).toBeVisible();

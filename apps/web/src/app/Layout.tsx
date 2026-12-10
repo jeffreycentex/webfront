@@ -1,4 +1,5 @@
 import { colourForLabel } from '@webfront/shared';
+import { guardWindowScroll } from '../lib/windowScrollGuard';
 import {
   Ellipsis,
   Keyboard,
@@ -65,7 +66,11 @@ export function Layout() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('app-shell');
-    return () => root.classList.remove('app-shell');
+    const unguard = guardWindowScroll();
+    return () => {
+      unguard();
+      root.classList.remove('app-shell');
+    };
   }, []);
 
   // Settings changes the stored default in this tab and announces it with a `storage` event.
@@ -191,10 +196,15 @@ export function Layout() {
               Working offline from this device. Changes sync when the server is back.
             </p>
           )}
+          {/*
+            `relative` makes <main> the containing block of absolutely positioned content inside
+            it (visually hidden labels and checkboxes): otherwise they are placed against the
+            document, far below the window, and make the document itself scrollable.
+          */}
           <main
             id="main"
             tabIndex={-1}
-            className="scroll-thin min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-2.5 outline-none max-sm:px-2.5"
+            className="scroll-thin relative min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-2.5 outline-none max-sm:px-2.5"
           >
             <Outlet key={dataGeneration} />
           </main>
@@ -246,7 +256,7 @@ function Sidebar({
       </div>
       <nav
         aria-label="Main"
-        className="scroll-thin flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-1"
+        className="scroll-thin relative flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-1"
       >
         {nav.map((n) => (
           <NavItem key={n.path} entry={n} collapsed={collapsed} />

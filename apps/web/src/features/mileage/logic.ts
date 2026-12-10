@@ -94,6 +94,11 @@ export function defaultRouteName(from: string, to: string): string {
   return f || t || 'Route';
 }
 
+/** One line per saved route for a dropdown: "Business Office → Mission Crossing (16 mi)". */
+export function routeOptionLabel(r: { name: string; miles: number }): string {
+  return `${r.name} (${formatMiles(r.miles)} mi)`;
+}
+
 /** Sum of miles, through `roundMiles` at every step so floats never drift. */
 export function sumMiles(trips: readonly { miles: number }[]): number {
   return trips.reduce((total, t) => roundMiles(total + roundMiles(t.miles)), 0);
