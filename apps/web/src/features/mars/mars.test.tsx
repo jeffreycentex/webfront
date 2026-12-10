@@ -13,6 +13,7 @@ import { features } from '../registry';
 import { MarsPage } from './MarsPage';
 import MarsSettings from './MarsSettings';
 import { marsSearchProvider } from './search';
+import { endCheckin, pauseCheckin, resumeCheckin, startCheckin } from './store';
 
 const T0 = Date.parse('2026-12-10T14:00:00.000Z');
 const MIN = 60_000;
@@ -131,6 +132,20 @@ describe('MARS page', () => {
     const r = await marsSearchProvider.search('6ix', 5);
     expect(r[0]).toMatchObject({ title: '6IX1' });
     expect(r[0]!.subtitle).toContain('1.0 h');
+  });
+});
+
+describe('MARS store', () => {
+  it('Pause, Resume and End use the stored record, not a stale one', async () => {
+    const info = { net: '6TX1', freq: '', exercise: false, ncs: false, ancs: false };
+    const stale = await startCheckin(info, T0);
+    await pauseCheckin(stale, T0 + 20 * MIN);
+    await resumeCheckin(stale, T0 + 30 * MIN); // stale has no pausedAt: must re-read
+    const done = await endCheckin(stale, { ...info, messages: 1, comment: '' }, T0 + 61 * MIN);
+    expect(done).toMatchObject({ pausedMs: 10 * MIN, pausedAt: null, messages: 1 });
+    // Ending twice keeps the first end.
+    const again = await endCheckin(stale, { ...info, messages: 9, comment: '' }, T0 + 90 * MIN);
+    expect(again.endedAt).toBe(done.endedAt);
   });
 });
 
