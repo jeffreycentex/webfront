@@ -18,6 +18,7 @@ export * from './collections/calendar.js';
 export * from './collections/services.js';
 export * from './collections/settings.js';
 export * from './collections/finance.js';
+export * from './collections/mars.js';
 export * from './registry.js';
 
 export * from './api/common.js';

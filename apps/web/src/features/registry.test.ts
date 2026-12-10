@@ -16,6 +16,7 @@ describe('feature registry', () => {
         'calendar',
         'dashboard',
         'finance',
+        'mars',
         'mileage',
         'postits',
         'settings',

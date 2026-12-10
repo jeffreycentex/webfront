@@ -1,4 +1,4 @@
-import type { ColourKey } from '@webfront/shared';
+import type { ColourKey, SettingDef } from '@webfront/shared';
 import type { ComponentType } from 'react';
 import type { NavigateFunction, RouteObject } from 'react-router';
 
@@ -106,6 +106,12 @@ export interface FeatureDescriptor {
   searchProvider?: SearchProvider;
   settingsPanels?: SettingsPanel[];
   commands?: Command[];
+  /**
+   * Optional features: a boolean setting that switches the feature on. While it is off the
+   * nav entry, dashboard widgets, search provider and commands are left out; the routes and
+   * settings panels stay (so the switch can be turned back on, and old links show a notice).
+   */
+  enabledBy?: SettingDef<boolean>;
 }
 
 export function defineFeature(descriptor: FeatureDescriptor): FeatureDescriptor {

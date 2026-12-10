@@ -4,6 +4,11 @@ Notable changes to Webfront. The format follows [Keep a Changelog](https://keepa
 
 ## 2026-12-10
 
+### Added
+
+- **MARS net log (optional, off by default).** Switch it on in Settings, MARS net log. Start, Pause/Resume and End a net check-in in UTC; time on the net (minus pauses) is rounded up to the next 0.1 hour. Net presets (6TX1, 6TX2, 6IX1, with exercise names 6EX1/6EX2 when Exercise is on) or any name for unscheduled nets; messages, NCS, ANCS, Exercise, frequency and comment. The running net is a synced record (survives reloads, can be ended on another device). Add or edit entries by hand, UTC-month totals of hours and messages, and CSV export with a Total row.
+- Features can now be optional: a feature with an on/off setting is left out of the sidebar, search, command palette and home page while it is off; its settings stay visible.
+
 ### Changed
 
 - **Touchscreens without a mouse (open iPhone Duo, iPads) get finger-sized controls** at any width (44px rows, 40px fields, larger switches, checkboxes and sidebar items), and the edit/delete buttons on bookmarks, tasks, post-its, shopping items and wiki pages are always visible instead of appearing on mouse hover.
