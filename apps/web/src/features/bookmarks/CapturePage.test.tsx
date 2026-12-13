@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -58,6 +58,8 @@ describe('CapturePage: save to a wiki page', () => {
     expect(screen.getByRole('heading', { name: 'Save link to wiki' })).toBeInTheDocument();
     await user.selectOptions(await screen.findByLabelText('Wiki page'), page.id);
     await user.type(screen.getByLabelText('Note'), 'compare with NAS');
+    // Save waits for the wiki page list to load.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Added under Links on Reading')).toBeInTheDocument();
     const saved = await reader.get('wikiPages', page.id);
@@ -78,6 +80,8 @@ describe('CapturePage: save to a wiki page', () => {
     localStorage.setItem('wf.capture.wikiPage', '__new');
     renderAt(`?url=${encodeURIComponent('https://x.test/')}&title=X`);
     expect(screen.getByLabelText('New page title')).toHaveValue('To investigate');
+    // Save waits for the wiki page list to load.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Added to the bottom of To investigate')).toBeInTheDocument();
     const pages = await reader.list('wikiPages');
