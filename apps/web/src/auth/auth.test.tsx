@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../lib/api';
 import { AuthGate, AuthProvider, useAuth } from './index';
 import { createAuthController, type AuthDeps } from './controller';
-import { localVerifier } from './localVerifier';
+import { ITERATIONS, localVerifier } from './localVerifier';
 
 afterEach(cleanup);
 
@@ -158,5 +158,32 @@ describe('localVerifier', () => {
     expect(JSON.stringify({ ...localStorage })).not.toContain('correct horse');
     localVerifier.clear();
     expect(await localVerifier.check('correct horse battery')).toBeNull();
+  });
+
+  it('upgrades an older, cheaper verifier on the next successful check', async () => {
+    localStorage.clear();
+    const salt = new Uint8Array(16);
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode('pw'),
+      'PBKDF2',
+      false,
+      ['deriveBits'],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 150_000 },
+      key,
+      256,
+    );
+    const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+    localStorage.setItem(
+      'wf.lock.verifier',
+      JSON.stringify({ salt: b64(salt), hash: b64(new Uint8Array(bits)), iterations: 150_000 }),
+    );
+    expect(await localVerifier.check('wrong')).toBe(false);
+    expect(JSON.parse(localStorage.getItem('wf.lock.verifier')!).iterations).toBe(150_000);
+    expect(await localVerifier.check('pw')).toBe(true);
+    expect(JSON.parse(localStorage.getItem('wf.lock.verifier')!).iterations).toBe(ITERATIONS);
+    expect(await localVerifier.check('pw')).toBe(true);
   });
 });

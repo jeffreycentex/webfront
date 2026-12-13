@@ -122,13 +122,13 @@ function once(options: HttpRequestOptions, url: URL, deadline: number): Promise<
             }),
           );
         const len = Number(headers['content-length']);
-        if (Number.isFinite(len) && len > options.maxBytes) {
+        // Over the limit by the header: stop now for images. Otherwise `truncated` is only set
+        // when bytes are actually cut (a server may declare more than it sends).
+        if (Number.isFinite(len) && len > options.maxBytes && options.abortOversize) {
           truncated = true;
-          if (options.abortOversize) {
-            done();
-            req.destroy();
-            return;
-          }
+          done();
+          req.destroy();
+          return;
         }
         res.on('data', (chunk: Buffer) => {
           if (settled) return;

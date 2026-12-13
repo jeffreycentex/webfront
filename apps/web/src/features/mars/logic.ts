@@ -72,9 +72,10 @@ export function parseNetPresets(text: string): NetPreset[] {
   const out: NetPreset[] = [];
   const seen = new Set<string>();
   for (const part of text.split(/[,\n]/)) {
-    const [rawName = '', rawEx = ''] = part.split('=');
-    const name = rawName.trim();
-    const exercise = rawEx.trim();
+    // Split on the first "=" only: "A=B=C" is name A, exercise "B=C" (kept, not cut short).
+    const eq = part.indexOf('=');
+    const name = (eq < 0 ? part : part.slice(0, eq)).trim();
+    const exercise = eq < 0 ? '' : part.slice(eq + 1).trim();
     if (!name || seen.has(name.toUpperCase())) continue;
     seen.add(name.toUpperCase());
     out.push(exercise ? { name, exercise } : { name });

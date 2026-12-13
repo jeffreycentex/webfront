@@ -823,7 +823,9 @@ export class LocalStore {
    * Apply push results. For each sent entry, remove exactly the field writes that were sent
    * (same field AND same stamp): writes made while the push was in flight stay queued.
    * Rejected writes are moved to `_rejected` so they never block the queue.
-   * Returns how many sent entries had a matching result (0 means the response did not match).
+   * Returns how many sent entries had a matching result in the response (0 means the response
+   * did not match). An entry with a result counts even if its outbox row was already gone
+   * (cleared or acked meanwhile): the server did answer for it.
    */
   async ackPush(sent: OutboxEntry[], results: PushResult[]): Promise<number> {
     const byKey = new Map(results.map((r) => [`${r.collection}\u0000${r.id}`, r]));

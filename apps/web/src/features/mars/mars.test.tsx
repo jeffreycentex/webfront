@@ -13,7 +13,7 @@ import { features } from '../registry';
 import { MarsPage } from './MarsPage';
 import MarsSettings from './MarsSettings';
 import { marsSearchProvider } from './search';
-import { endCheckin, pauseCheckin, resumeCheckin, startCheckin } from './store';
+import { endCheckin, pauseCheckin, resumeCheckin, startCheckin, undoEnd } from './store';
 
 const T0 = Date.parse('2026-12-10T14:00:00.000Z');
 const MIN = 60_000;
@@ -146,6 +146,10 @@ describe('MARS store', () => {
     // Ending twice keeps the first end.
     const again = await endCheckin(stale, { ...info, messages: 9, comment: '' }, T0 + 90 * MIN);
     expect(again.endedAt).toBe(done.endedAt);
+    // Undo End from a stale copy still reads the stored record.
+    const undone = await undoEnd(stale);
+    expect(undone).toMatchObject({ endedAt: null, pausedAt: done.endedAt, messages: 1 });
+    expect(await undoEnd(stale)).toMatchObject({ endedAt: null }); // second undo: no-op
   });
 });
 

@@ -7,7 +7,8 @@ import { safeStorage } from '../lib/platform';
  * PLAN.md); it only stops someone casually walking up to an unlocked screen.
  */
 const KEY = 'wf.lock.verifier';
-const ITERATIONS = 150_000;
+/** OWASP's PBKDF2-SHA256 figure. Older verifiers (150k) are upgraded on the next match. */
+export const ITERATIONS = 600_000;
 
 interface Stored {
   salt: string;
@@ -76,7 +77,9 @@ export const localVerifier: LocalVerifier = {
     try {
       const v = JSON.parse(raw) as Stored;
       const hash = await derive(password, unb64(v.salt), v.iterations);
-      return constantTimeEqual(hash, v.hash);
+      const ok = constantTimeEqual(hash, v.hash);
+      if (ok && v.iterations < ITERATIONS) await localVerifier.set(password); // upgrade
+      return ok;
     } catch {
       return null;
     }
