@@ -218,11 +218,16 @@ Test: `bookmarks/renderMarkdown.test.ts`.
   sign in. Mitigations: Argon2id, rate limiting, passkeys. Recommended: a Tailscale ACL that
   allows `tag:webfront:443` only from the owner's devices.
 - **A3. Local data and the offline lock.** The local copy is unencrypted, and the lock screen
-  keeps a PBKDF2 (150k iterations) verifier of the password in `localStorage`, which can be
+  keeps a PBKDF2-SHA256 (600k iterations since 2026-12-12; older 150k verifiers are upgraded on the next unlock) verifier of the password in `localStorage`, which can be
   attacked offline from a copied browser profile. Documented as a convenience lock. Device
   security rests on OS login and disk encryption.
 - **A4. Outbound requests to private addresses** are by design (see the threat model). Owner
-  only, bounded, and no longer drivable cross-site (F3).
+  only, bounded, and no longer drivable cross-site (F3). Residual, accepted: whoever holds a
+  session can make the server fetch any host and port, including `127.0.0.1` and the LAN; the
+  dead-link checker's answers (status, refused, timeout) work as a reachability probe. There is
+  no DNS pinning, but also no address block for it to protect, so DNS rebinding gains nothing.
+  None of this adds anything for the owner, who can reach those hosts anyway; it matters only
+  for a stolen session.
 - **A5. Schemas accept any URL scheme** (see F1); guarded at render and open time.
 - **A6. Session-only re-authentication.** A stolen session cookie can register a passkey
   (no password prompt), and passkeys survive a password change. Password change revokes other

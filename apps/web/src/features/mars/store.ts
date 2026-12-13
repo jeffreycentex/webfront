@@ -98,7 +98,9 @@ export async function endCheckin(
 }
 
 /** Undo End: back to running, paused from the moment it ended (Resume to carry on). */
-export function undoEnd(c: MarsCheckin): Promise<MarsCheckin> {
+export async function undoEnd(rendered: MarsCheckin): Promise<MarsCheckin> {
+  const c = await latest(rendered);
+  if (!c.endedAt) return c; // already running again
   return patch('marsCheckins', c.id, { endedAt: null, pausedAt: c.endedAt });
 }
 

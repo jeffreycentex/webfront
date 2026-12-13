@@ -80,6 +80,9 @@ describe('net presets', () => {
       { name: '6IX1' },
     ]);
   });
+  it('splits on the first = only', () => {
+    expect(parseNetPresets('A=B=C, D=')).toEqual([{ name: 'A', exercise: 'B=C' }, { name: 'D' }]);
+  });
   it('maps to and from exercise names', () => {
     expect(netForExercise('6TX1', true, presets)).toBe('6EX1');
     expect(netForExercise('6ex2', false, presets)).toBe('6TX2');

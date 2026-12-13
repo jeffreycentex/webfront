@@ -172,8 +172,14 @@ export function register(app: App, ctx: AppContext): void {
     let removed = 0;
     for (const row of candidates) {
       if (referenced.has(row.id)) continue;
+      // File first: if it cannot be removed, the row stays and the next cleanup tries again.
+      try {
+        await rm(filePath(dir, row.id), { force: true });
+      } catch (err) {
+        log.warn('attachment file could not be removed', { id: row.id, err });
+        continue;
+      }
       ctx.db.run('DELETE FROM attachments WHERE id = ?', row.id);
-      await rm(filePath(dir, row.id), { force: true });
       removed++;
     }
     if (removed > 0) log.info('attachments cleaned up', { removed });

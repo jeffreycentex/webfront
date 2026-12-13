@@ -6,6 +6,9 @@ Notable changes to Webfront. The format follows [Keep a Changelog](https://keepa
 
 ### Security
 
+- Offline lock verifier: PBKDF2 raised from 150k to 600k iterations; existing verifiers upgrade on the next unlock.
+- SECURITY.md: documents the residual outbound-request risks for a stolen session (reachability probing, no DNS pinning).
+
 - Bookmarklet: the capture window opens unnamed with `noopener`, so the page you capture from has no handle on it.
 - Wiki: protocol-relative links (`//host`) are external (new tab, `noopener noreferrer`); the renderer uses its own DOMPurify instance and only accepts `blob:` URLs for images still uploading.
 - Idle lock: when the server is reachable, the password is checked there first, so an old password stops working after a change on another device.
@@ -16,6 +19,9 @@ Notable changes to Webfront. The format follows [Keep a Changelog](https://keepa
 
 ### Fixed
 
+- MARS: Undo after End reads the stored entry first; net presets split on the first `=` only.
+- Attachment cleanup removes the file before its row, so a failed delete is retried next time.
+- Favicons: `truncated` is only set when bytes were actually cut.
 - Sync: stopping while sync starts no longer keeps the leader lock; sign-out waits for the leader and drops pages downloaded for the old data; a tab that read data before another tab reset it cannot write it back; a push answer missing results backs off instead of looping.
 - Attachments: unique temp files for concurrent uploads of the same image; uploading an image again protects it from the unused-image cleanup.
 - Server: SSE writes to a disconnected client no longer cause unhandled rejections; favicon images over the size limit are dropped as soon as their length is known, and the fetch queue is capped.
