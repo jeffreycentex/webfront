@@ -95,7 +95,7 @@ describe('SearchBar', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     await user.keyboard('{Alt>}{Enter}{/Alt}');
     // Alt+Enter on the top (internal) result opens a new tab, not the engine.
-    expect(open).toHaveBeenCalledWith('http://localhost:3000/tasks/milk', '_blank');
+    expect(open).toHaveBeenCalledWith('http://localhost:3000/tasks/milk', '_blank', 'noopener');
     expect(openUrl).toHaveBeenCalledTimes(2);
     open.mockRestore();
   });

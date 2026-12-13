@@ -107,9 +107,11 @@ function ExportImport() {
       <h3 className="label-caps mb-1 text-fg-3">Export and import</h3>
       <p className="mb-1.5 text-fg-3">
         The export is one JSON file with everything you have written: bookmarks, post-its, tasks,
-        shopping, wiki pages and history, calendar feeds (including their private links) and
-        settings. Uploaded images are not included. Importing merges by id: it adds missing records
-        and updates older ones, and never deletes anything.
+        shopping, wiki pages and history, calendar feeds (including their private links), Finance
+        expenses, mileage trips and routes, MARS check-ins and settings. It is plain text: Finance
+        data is included and readable even while Finance is locked, so keep the file somewhere safe.
+        Uploaded images are not included. Importing merges by id: it adds missing records and
+        updates older ones, and never deletes anything.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void doExport()}>Export everything</Button>

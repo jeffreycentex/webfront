@@ -272,6 +272,8 @@ function walkList(
     if (d > MAX_DEPTH) {
       // Pathologically deep: stop recursing and take the links below as they are.
       for (const a of Array.from(el.querySelectorAll('a'))) {
+        // Same rule as the normal walk: nothing inside script/style/template/noscript.
+        if (a.closest([...INERT].join(','))) continue;
         const link = readLink(b, a);
         if (link) place(b, path, link);
       }
@@ -335,7 +337,12 @@ function prune(f: ImportFolder): boolean {
 export function parseBookmarksHtml(text: string, limits: ParseLimits = {}): ParseResult {
   const maxBytes = limits.maxBytes ?? IMPORT_MAX_BYTES;
   const maxLinks = limits.maxLinks ?? IMPORT_MAX_LINKS;
-  if (text.length > maxBytes) {
+  // The limit is in bytes (UTF-8, as on disk); a string's length counts UTF-16 units, which
+  // undercounts non-ASCII text. Encode only when the length alone cannot decide.
+  const tooBig =
+    text.length > maxBytes ||
+    (text.length * 3 > maxBytes && new TextEncoder().encode(text).byteLength > maxBytes);
+  if (tooBig) {
     return {
       ok: false,
       error: `This file is larger than ${Math.round(maxBytes / (1024 * 1024))} MB, which is more than a bookmarks export should be. Nothing was imported.`,

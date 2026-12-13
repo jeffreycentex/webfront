@@ -1,5 +1,6 @@
 import { API, passkeyListResponseSchema } from '@webfront/shared';
 import { useEffect, useState } from 'react';
+import { onPasskeysChanged } from '@/auth/passkeyEvents';
 import { apiFetch } from '@/lib/api';
 import { Button, Select, Switch, useOnline } from '@/ui';
 import { useFinanceLock } from './useFinanceLock';
@@ -38,6 +39,15 @@ export default function FinanceLockSettings() {
       live = false;
     };
   }, [online]);
+  // A passkey added or removed in Account (same Settings page) updates this at once.
+  useEffect(
+    () =>
+      onPasskeysChanged((count) => {
+        setPasskeyCount(count);
+        setFailed(false);
+      }),
+    [],
+  );
 
   const noPasskeys = passkeyCount === 0;
   const options = RELOCK_PRESETS.includes(lock.relockMinutes)

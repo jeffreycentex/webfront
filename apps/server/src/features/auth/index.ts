@@ -111,6 +111,19 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
       );
       const hasher = createPasswordHasher(options.hashParams ?? DEFAULT_HASH_PARAMS);
       const limiter = new LoginLimiter(options.limits ?? DEFAULT_LOGIN_LIMITS, now);
+      /**
+       * Check a password after `limiter.begin(ip)`. When the check never ran (the Argon2 queue
+       * is full and answers 429, or the hasher failed), the attempt is not counted as a wrong
+       * password.
+       */
+      const verifyCounted = async (ip: string, hash: string, password: string) => {
+        try {
+          return await hasher.verify(hash, password);
+        } catch (err) {
+          limiter.abandon(ip);
+          throw err;
+        }
+      };
 
       /** Sessions resolved by the middleware, per request (token needed for the CSRF value). */
       const loaded = new WeakMap<Context, LoadedSession>();
@@ -273,7 +286,7 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
         limiter.begin(ip);
         // Always run the full Argon2 verification, whatever the username, so timing does not
         // reveal whether the username was right.
-        const passwordOk = await hasher.verify(account.password_hash, body.password);
+        const passwordOk = await verifyCounted(ip, account.password_hash, body.password);
         const usernameOk = safeEqual(
           body.username.trim().toLowerCase(),
           account.username.toLowerCase(),
@@ -314,7 +327,7 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
         const account = requireAccount();
 
         limiter.begin(ip);
-        if (!(await hasher.verify(account.password_hash, body.currentPassword))) {
+        if (!(await verifyCounted(ip, account.password_hash, body.currentPassword))) {
           log.warn('password change rejected', { sessionId: s.row.id, ip });
           throw new AppError(400, 'wrong_password', 'The current password is wrong');
         }
@@ -459,7 +472,7 @@ export function createAuthFeature(options: AuthFeatureOptions = {}) {
         const account = requireAccount();
 
         limiter.begin(ip);
-        if (!(await hasher.verify(account.password_hash, body.password))) {
+        if (!(await verifyCounted(ip, account.password_hash, body.password))) {
           log.warn('step-up failed', { sessionId: s.row.id, ip, method: 'password' });
           throw new AppError(401, STEP_UP_ERRORS.wrongPassword, 'Wrong password');
         }

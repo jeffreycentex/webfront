@@ -82,6 +82,23 @@ describe('renderMarkdown', () => {
     expect(local!.hasAttribute('target')).toBe(false);
   });
 
+  it('treats protocol-relative links as external', () => {
+    const { html } = renderMarkdown('[x](//evil.example/path) [y](//localhost:3000/wiki/a)', {
+      origin: 'http://localhost:3000',
+    });
+    const [ext, same] = [...dom(html).querySelectorAll('a')];
+    expect(ext!.getAttribute('target')).toBe('_blank');
+    expect(ext!.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(same!.hasAttribute('target')).toBe(false);
+  });
+
+  it('only accepts blob: URLs for pending images', () => {
+    const { html } = renderMarkdown('![shot](/api/attachments/pending/abc123)', {
+      pendingImage: () => 'javascript:alert(1)',
+    });
+    expect(dom(html).querySelector('img')!.hasAttribute('src')).toBe(false);
+  });
+
   it('swaps pending attachment placeholders for local object URLs', () => {
     const { html } = renderMarkdown('![shot](/api/attachments/pending/abc123)', {
       pendingImage: (id) => (id === 'abc123' ? 'blob:http://localhost/xyz' : undefined),

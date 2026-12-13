@@ -132,14 +132,19 @@ export class SyncEngine {
     if (this.running) return;
     this.running = true;
     this.failures = 0;
+    // stop() may run while this awaits: each step checks `running` so a halted start never
+    // opens the event stream or schedules a cycle afterwards.
     const prev = await this.local.readStatus();
+    if (!this.running) return;
     this.status = { state: 'idle', lastSyncedAt: prev.lastSyncedAt, error: null };
     await this.local.writeStatus(this.status);
     this.clientIdCache = await this.local.clientId();
+    if (!this.running) return;
     // An app update may know collections earlier pulls skipped: pull everything again once.
     if (await this.local.coverNewCollections()) {
       console.info('@/data: this version knows new kinds of data; downloading everything once');
     }
+    if (!this.running) return;
     this.verifyServer = true;
     this.openEvents();
     this.attachDom();
@@ -367,6 +372,11 @@ export class SyncEngine {
       // predates epochs), so ack it before anything else.
       const matched = await this.local.ackPush(batch, res.results);
       if (matched === 0) throw new Error('push response did not match the request');
+      // Entries without a result would be sent again at once, forever: fail the cycle instead,
+      // so the retry goes through the normal backoff.
+      if (matched < batch.length) {
+        throw new Error(`push response covered ${matched} of ${batch.length} changes`);
+      }
       if (res.maxSeq < cursorBefore) this.suspectRestore = true;
       if (this.suspectRestore || (await this.identityChanged(res.serverId, res.epoch))) {
         throw new ServerChangedError();
@@ -375,6 +385,9 @@ export class SyncEngine {
   }
 
   private async pullAll(): Promise<void> {
+    // Pages are only merged into the data generation they were requested for: a sign-out or
+    // reset in another tab meanwhile must not have records written back into the emptied store.
+    const generation = await this.local.storedGeneration();
     for (;;) {
       if (!this.running) return;
       const since = await this.local.cursor();
@@ -382,7 +395,7 @@ export class SyncEngine {
       // Never merge a page from a server we have not identified (e.g. restored meanwhile).
       if (await this.identityChanged(page.serverId, page.epoch)) throw new ServerChangedError();
       if (page.cursor < since) throw new Error('pull returned a cursor behind the request');
-      await this.local.applyPull(page);
+      await this.local.applyPull(page, generation);
       if (!page.hasMore) return;
       if (page.cursor === since) throw new Error('pull made no progress');
     }

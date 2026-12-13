@@ -148,25 +148,28 @@ md.core.ruler.push('task_lists', (state: StateCore) => {
 /* ------------------------------------------------------------------------ DOMPurify */
 
 let currentOptions: RenderOptions = {};
-let hooksInstalled = false;
+/** A private DOMPurify instance: hooks are per instance, so other renderers are unaffected. */
+let purify: ReturnType<typeof DOMPurify> | null = null;
 
-function installHooks() {
-  if (hooksInstalled) return;
-  hooksInstalled = true;
-  DOMPurify.addHook('uponSanitizeElement', (node, data) => {
+function getPurify(): ReturnType<typeof DOMPurify> {
+  if (purify) return purify;
+  purify = DOMPurify(window);
+  purify.addHook('uponSanitizeElement', (node, data) => {
     if (data.tagName === 'input') {
       const el = node as Element;
       if (el.getAttribute('type') !== 'checkbox') el.parentNode?.removeChild(el);
     }
   });
-  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  purify.addHook('afterSanitizeAttributes', (node) => {
     const el = node as Element;
     if (el.tagName === 'A') {
       const href = el.getAttribute('href') ?? '';
-      if (/^https?:\/\//i.test(href)) {
+      // Absolute and protocol-relative (`//host`) links: external unless same origin.
+      if (/^(https?:)?\/\//i.test(href)) {
         let external = true;
         try {
-          external = new URL(href).origin !== (currentOptions.origin ?? location.origin);
+          const origin = currentOptions.origin ?? location.origin;
+          external = new URL(href, origin).origin !== origin;
         } catch {
           // keep external
         }
@@ -182,20 +185,23 @@ function installHooks() {
       const src = el.getAttribute('src') ?? '';
       if (src.startsWith(PENDING_IMAGE_PREFIX)) {
         const url = currentOptions.pendingImage?.(src.slice(PENDING_IMAGE_PREFIX.length));
-        if (url) el.setAttribute('src', url);
+        // Runs after sanitising, so only accept the local object URLs it is meant to return.
+        if (url && /^blob:/i.test(url)) el.setAttribute('src', url);
+        else el.removeAttribute('src');
         el.setAttribute('data-pending', 'true');
       }
     } else if (el.tagName === 'INPUT') {
       el.setAttribute('disabled', '');
     }
   });
+  return purify;
 }
 
 export function sanitizeHtml(html: string, options: RenderOptions = {}): string {
-  installHooks();
+  const instance = getPurify();
   currentOptions = options;
   try {
-    return DOMPurify.sanitize(html, {
+    return instance.sanitize(html, {
       USE_PROFILES: { html: true },
       ADD_ATTR: ['target', 'data-wikilink', 'loading', 'data-pending'],
       FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select', 'iframe', 'object', 'embed'],

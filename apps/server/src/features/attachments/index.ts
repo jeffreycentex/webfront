@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Hono } from 'hono';
@@ -91,11 +91,20 @@ export function register(app: App, ctx: AppContext): void {
       }
       if (!fileOk) {
         await mkdir(path.dirname(target), { recursive: true });
-        const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
+        // Unique per request: two uploads of the same image can arrive in the same millisecond.
+        const tmp = `${target}.${randomUUID()}.tmp`;
         await writeFile(tmp, bytes, { mode: 0o640 });
         await rename(tmp, target);
       }
-      if (!existing) {
+      if (existing) {
+        // Uploaded again (e.g. pasted into a page being edited): it is wanted now, so the
+        // unreferenced-attachment cleanup must not treat it as old.
+        ctx.db.run(
+          'UPDATE attachments SET created_at = ? WHERE id = ?',
+          new Date().toISOString(),
+          id,
+        );
+      } else {
         ctx.db.run(
           'INSERT OR IGNORE INTO attachments (id, content_type, size, created_at) VALUES (?, ?, ?, ?)',
           id,

@@ -153,7 +153,8 @@ function PaletteBody({
     return all.sort((a, b) => b.score - a.score).slice(0, RESULT_LIMIT);
   }, [nav, commands, extraCommands, results, query, navigate, onClose]);
 
-  useEffect(() => setActive(0), [query, results.length]);
+  // Reset on any new result set (same length but different items, e.g. Finance relocking).
+  useEffect(() => setActive(0), [query, results]);
   useEffect(() => {
     listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);

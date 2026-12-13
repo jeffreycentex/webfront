@@ -289,6 +289,32 @@ describe('auth state machine', () => {
       expect(controller.getSnapshot().status).toBe('signed-in');
     });
 
+    it('unlockWithPassword asks the server first when online (old password stops working)', async () => {
+      const { controller, deps } = await signedIn();
+      const checkPassword = vi.fn<(p: string) => Promise<boolean>>();
+      (deps.api as { checkPassword?: typeof checkPassword }).checkPassword = checkPassword;
+      controller.lock();
+      deps.verifier.check.mockResolvedValue(true); // stale local verifier still matches
+      checkPassword.mockResolvedValueOnce(false);
+      expect(await controller.unlockWithPassword('old')).toBe(false);
+      expect(controller.getSnapshot().status).toBe('locked');
+      expect(deps.verifier.check).not.toHaveBeenCalled();
+      checkPassword.mockResolvedValueOnce(true);
+      expect(await controller.unlockWithPassword('new')).toBe(true);
+      expect(deps.verifier.set).toHaveBeenCalledWith('new');
+      expect(controller.getSnapshot().status).toBe('signed-in');
+    });
+
+    it('unlockWithPassword falls back to the local verifier when the server is unreachable', async () => {
+      const { controller, deps } = await signedIn();
+      const checkPassword = vi.fn().mockRejectedValue(new NetworkError(new TypeError('offline')));
+      (deps.api as { checkPassword?: typeof checkPassword }).checkPassword = checkPassword;
+      controller.lock();
+      deps.verifier.check.mockResolvedValue(true);
+      expect(await controller.unlockWithPassword('right')).toBe(true);
+      expect(checkPassword).toHaveBeenCalled();
+    });
+
     it('a session that expires while locked ends at signed-out, not unlocked', async () => {
       const { controller, deps } = await signedIn();
       controller.lock();

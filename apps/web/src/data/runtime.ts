@@ -74,6 +74,12 @@ function ensureChannel(): void {
   if (channel || typeof BroadcastChannel === 'undefined') return;
   channel = new BroadcastChannel(CHANNEL_NAME);
   channel.onmessage = (event: MessageEvent<Message>) => {
+    // Sign-out elsewhere: every tab stops, the leader gives up the lock and queued tabs stop
+    // waiting for it (otherwise one would take over and sync into the emptied store).
+    if (event.data?.type === 'stop') {
+      void stopSync();
+      return;
+    }
     if (!isLeader || !engine) return;
     switch (event.data?.type) {
       case 'write':
@@ -84,9 +90,6 @@ function ensureChannel(): void {
         break;
       case 'start':
         if (wantSync) void engine.start();
-        break;
-      case 'stop':
-        void engine.stop();
         break;
     }
   };
@@ -102,17 +105,27 @@ function post(message: Message): void {
 
 async function lead(onStarted: () => void): Promise<void> {
   isLeader = true;
+  // Set before awaiting start(), so a stopSync() during start can release the lock.
+  const held = new Promise<void>((release) => {
+    releaseLeadership = release;
+  });
   try {
     if (wantSync) await getEngine().start();
   } finally {
     onStarted();
   }
-  await new Promise<void>((release) => {
-    releaseLeadership = release;
-  });
+  if (!wantSync) {
+    // stopSync() ran while starting: make sure nothing keeps running, then let go.
+    await engine?.stop();
+    releaseLeadership?.();
+  }
+  await held;
   isLeader = false;
   releaseLeadership = null;
 }
+
+/** The pending leadership request, so concurrent startSync() calls share one. */
+let acquiring: Promise<void> | null = null;
 
 /** Open the local database and begin syncing (after sign-in or offline unlock). */
 export async function startSync(): Promise<void> {
@@ -125,7 +138,14 @@ export async function startSync(): Promise<void> {
   // Wake up the leader in case it halted (e.g. after a 401 that this tab just fixed).
   post({ type: 'start' });
   if (waitAbort) return; // already queued for leadership
+  if (acquiring) return acquiring;
+  acquiring = acquireLeadership().finally(() => {
+    acquiring = null;
+  });
+  return acquiring;
+}
 
+async function acquireLeadership(): Promise<void> {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   if (!locks) {
     isLeader = true;
@@ -183,8 +203,32 @@ export async function syncNow(): Promise<void> {
 export async function clearLocalData(): Promise<void> {
   post({ type: 'stop' });
   await stopSync();
-  await getLocal().clear();
+  // Wait until no tab leads (the leader finishes its cycle and releases the lock), then clear
+  // while holding the lock, so no sync can write into the store as it is emptied. Pages that
+  // were already downloading are dropped anyway (applyPull checks the data generation).
+  await withLeaderLock(() => getLocal().clear());
   await clearDeviceState();
+}
+
+/** Run `fn` holding the leader lock; after `timeoutMs` (a stuck tab), run it anyway. */
+async function withLeaderLock(fn: () => Promise<void>, timeoutMs = 5000): Promise<void> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (!locks) return fn();
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  let ran = false;
+  try {
+    await locks.request(LOCK_NAME, { signal: abort.signal }, async () => {
+      clearTimeout(timer);
+      ran = true;
+      await fn();
+    });
+  } catch (err) {
+    if (ran) throw err;
+    await fn();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Per-device `localStorage` keys that survive sign-out: they are preferences, not data. */

@@ -112,8 +112,9 @@ export function SearchBar({
   const activate = (option: SearchOption | undefined, newTab: boolean) => {
     if (!option) return;
     if (option.internal) {
-      if (newTab) window.open(new URL(option.href, window.location.origin).href, '_blank');
-      else void navigate(option.href);
+      if (newTab) {
+        window.open(new URL(option.href, window.location.origin).href, '_blank', 'noopener');
+      } else void navigate(option.href);
     } else {
       openExternal(option.href, newTab, openUrl);
     }

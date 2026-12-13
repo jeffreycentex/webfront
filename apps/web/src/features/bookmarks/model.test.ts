@@ -183,5 +183,8 @@ describe('urls and bookmarklet', () => {
     expect(b.startsWith('javascript:')).toBe(true);
     expect(b).toContain('https://webfront.tail.ts.net/capture');
     expect(() => new Function(b.slice('javascript:'.length))).not.toThrow();
+    expect(b).toContain("'_blank'");
+    expect(b).toContain('noopener');
+    expect(b).not.toContain('noopener=no');
   });
 });

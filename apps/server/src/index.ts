@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
-import { ConfigError, loadConfig } from './config.js';
+import { ConfigError, loadConfig, proxyTrustWarning } from './config.js';
 import { createContext } from './context.js';
 import { openDatabase } from './db/database.js';
 import { runMigrations } from './db/migrate.js';
@@ -20,6 +20,8 @@ async function main(): Promise<void> {
   }
 
   const logger = createLogger({ level: config.logLevel });
+  const proxyWarning = proxyTrustWarning(config);
+  if (proxyWarning) logger.warn(proxyWarning);
   mkdirSync(config.dataDir, { recursive: true });
   mkdirSync(config.attachmentsDir, { recursive: true });
 

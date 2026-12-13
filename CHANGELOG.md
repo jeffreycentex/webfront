@@ -2,6 +2,30 @@
 
 Notable changes to Webfront. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Webfront is not versioned yet, so entries are grouped by date.
 
+## 2026-12-12
+
+### Security
+
+- Bookmarklet: the capture window opens unnamed with `noopener`, so the page you capture from has no handle on it.
+- Wiki: protocol-relative links (`//host`) are external (new tab, `noopener noreferrer`); the renderer uses its own DOMPurify instance and only accepts `blob:` URLs for images still uploading.
+- Idle lock: when the server is reachable, the password is checked there first, so an old password stops working after a change on another device.
+- Sync: timestamps with impossible dates are rejected per change instead of failing the whole push with a server error.
+- Sign-in limits: a busy password hasher no longer counts as a wrong password.
+- Startup warning when `TRUST_PROXY` is on and the server listens on a non-loopback address.
+- Export: the description lists Finance, Mileage and MARS and says Finance data is in the file in clear text even while locked.
+
+### Fixed
+
+- Sync: stopping while sync starts no longer keeps the leader lock; sign-out waits for the leader and drops pages downloaded for the old data; a tab that read data before another tab reset it cannot write it back; a push answer missing results backs off instead of looping.
+- Attachments: unique temp files for concurrent uploads of the same image; uploading an image again protects it from the unused-image cleanup.
+- Server: SSE writes to a disconnected client no longer cause unhandled rejections; favicon images over the size limit are dropped as soon as their length is known, and the fetch queue is capped.
+- `backup.sh`: a first manual run as root leaves the backup folder owned by the service user.
+- Wiki: a malformed `#` link no longer throws.
+- Capture: the duplicate check matches `example.com` with `https://example.com/`; saving to the wiki waits for the page list.
+- Bookmark import: the size limit counts UTF-8 bytes; links inside `<noscript>` are skipped even in very deep files.
+- Finance lock: adding or removing a passkey in Settings updates "Require passkey" at once; if the passkey list cannot be loaded, the password is offered.
+- Command palette selection resets when results change; the idle-lock setting follows changes made in other tabs; dashboard search opens internal pages in a new tab with `noopener`.
+
 ## 2026-12-10
 
 ### Added

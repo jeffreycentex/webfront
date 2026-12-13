@@ -118,3 +118,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     version: readVersion(),
   };
 }
+
+/** Loopback addresses: only a local proxy (tailscale serve, Caddy) can reach the server. */
+const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
+
+/**
+ * A startup warning when the setup lets clients pick their own IP for rate limiting: trusting
+ * X-Forwarded-For while listening on a non-loopback address means anyone reaching the port
+ * directly can send that header and dodge the per-IP sign-in limits.
+ */
+export function proxyTrustWarning(config: { host: string; trustProxy: boolean }): string | null {
+  if (!config.trustProxy || LOOPBACK.has(config.host)) return null;
+  return (
+    `TRUST_PROXY is on while listening on ${config.host}: if clients can reach this port ` +
+    'without going through a proxy that sets X-Forwarded-For, they can spoof their IP and ' +
+    'avoid the sign-in rate limits. Set TRUST_PROXY=false or listen on 127.0.0.1.'
+  );
+}
