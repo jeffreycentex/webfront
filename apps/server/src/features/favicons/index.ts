@@ -20,6 +20,11 @@ import { findIcon, findTitle, type FoundIcon } from './icons.js';
 export const ICON_TTL_MS = 7 * 24 * 3600_000;
 export const MISS_TTL_MS = 24 * 3600_000;
 const MAX_CONCURRENT_FETCHES = 6;
+/** Fetches allowed to wait for a slot; beyond this, slow hosts would pile up promises. */
+const MAX_WAITING_FETCHES = 50;
+
+/** The fetch queue is full: answer "no icon" now, without caching that answer. */
+class BusyError extends Error {}
 
 export interface FaviconsFeatureOptions {
   httpGet?: HttpGet;
@@ -44,7 +49,10 @@ export function createFaviconsFeature(options: FaviconsFeatureOptions = {}) {
     let active = 0;
     const waiting: Array<() => void> = [];
     const limited = async <T>(fn: () => Promise<T>): Promise<T> => {
-      if (active >= MAX_CONCURRENT_FETCHES) await new Promise<void>((r) => waiting.push(r));
+      if (active >= MAX_CONCURRENT_FETCHES) {
+        if (waiting.length >= MAX_WAITING_FETCHES) throw new BusyError('favicon fetch queue full');
+        await new Promise<void>((r) => waiting.push(r));
+      }
       active++;
       try {
         return await fn();
@@ -83,6 +91,7 @@ export function createFaviconsFeature(options: FaviconsFeatureOptions = {}) {
       if (!p) {
         p = limited(() => findIcon(pageUrl, { httpGet: get }))
           .catch((err: unknown) => {
+            if (err instanceof BusyError) throw err;
             log.debug('favicon fetch failed', { origin, err });
             return null;
           })
@@ -101,6 +110,10 @@ export function createFaviconsFeature(options: FaviconsFeatureOptions = {}) {
               t + (found ? ICON_TTL_MS : MISS_TTL_MS),
             );
             return found;
+          })
+          .catch((err: unknown) => {
+            if (err instanceof BusyError) return null; // not cached: try again next time
+            throw err;
           })
           .finally(() => inflight.delete(origin));
         inflight.set(origin, p);

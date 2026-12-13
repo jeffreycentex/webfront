@@ -1,4 +1,7 @@
 import {
+  STEP_UP_API,
+  STEP_UP_ERRORS,
+  stepUpResponseSchema,
   API,
   authStatusResponseSchema,
   passkeyLoginOptionsResponseSchema,
@@ -10,7 +13,7 @@ import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/br
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import { z } from 'zod';
 import * as data from '../data';
-import { apiFetch, setCsrfToken } from '../lib/api';
+import { ApiRequestError, apiFetch, setCsrfToken } from '../lib/api';
 import { safeStorage } from '../lib/platform';
 import type { AuthDeps } from './controller';
 import { localVerifier } from './localVerifier';
@@ -59,6 +62,21 @@ export function createDefaultDeps(): AuthDeps {
         apiFetch(API.auth.login, { method: 'POST', body: request, schema: sessionInfoSchema }),
       logout: async () => {
         await apiFetch(API.auth.logout, { method: 'POST', body: {} });
+      },
+      checkPassword: async (password: string) => {
+        try {
+          await apiFetch(STEP_UP_API.password, {
+            method: 'POST',
+            body: { password },
+            schema: stepUpResponseSchema,
+          });
+          return true;
+        } catch (err) {
+          if (err instanceof ApiRequestError && err.code === STEP_UP_ERRORS.wrongPassword) {
+            return false;
+          }
+          throw err;
+        }
       },
       passkeyLogin: async (deviceName: string) => {
         const { options } = await apiFetch(API.auth.passkeyLoginOptions, {

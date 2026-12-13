@@ -136,6 +136,15 @@ export class LoginLimiter {
     if (!ipOnly) this.global.forgiveOne(GLOBAL_KEY);
   }
 
+  /**
+   * The password was never checked (the hasher was busy, or failed): take back the failure
+   * `begin` recorded, without forgetting earlier ones.
+   */
+  abandon(ip: string, ipOnly = false): void {
+    this.perIp.forgiveOne(ip);
+    if (!ipOnly) this.global.forgiveOne(GLOBAL_KEY);
+  }
+
   prune(): void {
     this.perIp.prune();
     this.global.prune();

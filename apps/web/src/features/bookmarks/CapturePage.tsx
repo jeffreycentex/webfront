@@ -86,7 +86,11 @@ export function CapturePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.url]);
 
-  const existing = useMemo(() => (bookmarks ?? []).find((b) => b.url === url), [bookmarks, url]);
+  // Compare normalised URLs: "example.com" typed by hand is the saved "https://example.com/".
+  const existing = useMemo(() => {
+    const key = normaliseUrl(url);
+    return key ? (bookmarks ?? []).find((b) => normaliseUrl(b.url) === key) : undefined;
+  }, [bookmarks, url]);
 
   const pageOptions = useMemo(
     () =>
@@ -142,6 +146,7 @@ export function CapturePage() {
     // The field is editable: re-check, so only an http(s) address is ever stored.
     const safeUrl = normaliseUrl(url);
     if (!safeUrl) return setError('Only http and https addresses can be saved.');
+    if (target === 'wiki' && wikiPages === undefined) return; // page list still loading
     setState('saving');
     if (target === 'wiki') {
       try {
@@ -311,7 +316,13 @@ export function CapturePage() {
         )}
         <div className="flex justify-end gap-2">
           <Button onClick={() => window.close()}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={state === 'saving' || !url}>
+          <Button
+            type="submit"
+            variant="primary"
+            // Saving to the wiki waits for the page list, or the remembered page is not known yet
+            // and a quick save would create a new page instead.
+            disabled={state === 'saving' || !url || (target === 'wiki' && wikiPages === undefined)}
+          >
             Save
           </Button>
         </div>

@@ -23,7 +23,14 @@ case "$RETENTION_DAYS" in ''|*[!0-9]*) die "BACKUP_RETENTION_DAYS must be a numb
 command -v sqlite3 >/dev/null || die "sqlite3 is not installed"
 
 umask 077
-mkdir -p "$BACKUP_DIR"
+if [ ! -d "$BACKUP_DIR" ]; then
+  mkdir -p "$BACKUP_DIR"
+  # First run as root (by hand, before the timer ever ran): the folder must still belong to
+  # the service user, or the timer's runs could not write to it.
+  if [ "$(id -u)" -eq 0 ] && id webfront >/dev/null 2>&1 && [ "$BACKUP_DIR" = "$DATA_DIR/backups" ]; then
+    chown webfront:webfront "$BACKUP_DIR"
+  fi
+fi
 STAMP="$(date +%Y%m%d-%H%M%S)"
 STAGE="$(mktemp -d "$BACKUP_DIR/.stage.XXXXXX")"
 trap 'rm -rf "$STAGE"' EXIT

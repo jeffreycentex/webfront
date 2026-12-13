@@ -32,7 +32,11 @@ export const MAX_CLOCK_DRIFT_MS = 5 * 60 * 1000;
 
 export const HLC_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z-[0-9a-f]{4}-[0-9a-f]{16}$/;
 
-export const hlcSchema = z.string().regex(HLC_PATTERN, 'invalid HLC timestamp');
+export const hlcSchema = z
+  .string()
+  .regex(HLC_PATTERN, 'invalid HLC timestamp')
+  // The pattern only checks digit counts; the wall time must also be a real date.
+  .refine((s) => isValidHlc(s), 'invalid HLC timestamp');
 export type HlcString = z.infer<typeof hlcSchema>;
 
 export class HlcDriftError extends Error {
@@ -136,7 +140,11 @@ export function serializeHlc(hlc: Hlc): HlcString {
 export function parseHlc(value: string): Hlc {
   if (!HLC_PATTERN.test(value)) throw new Error(`invalid HLC timestamp: ${value}`);
   const wall = Date.parse(value.slice(0, 24));
-  if (Number.isNaN(wall)) throw new Error(`invalid HLC timestamp: ${value}`);
+  // Reject impossible dates (month 99) and ones the parser rolls over (Feb 31 → Mar 3): the
+  // string form must be the canonical one, or text order would disagree with time order.
+  if (Number.isNaN(wall) || new Date(wall).toISOString() !== value.slice(0, 24)) {
+    throw new Error(`invalid HLC timestamp: ${value}`);
+  }
   return { wall, counter: parseInt(value.slice(25, 29), 16), node: value.slice(30) };
 }
 
@@ -194,5 +202,16 @@ export class HlcClock {
     const opts: ReceiveOptions =
       this.maxDriftMs === undefined ? {} : { maxDriftMs: this.maxDriftMs };
     this.state = receiveHlc(this.state, parseHlc(remote), this.clock(), opts);
+  }
+}
+
+/** True when `s` is a well-formed stamp with a real, in-range wall time. */
+export function isValidHlc(s: string): boolean {
+  if (!HLC_PATTERN.test(s)) return false;
+  try {
+    parseHlc(s);
+    return true;
+  } catch {
+    return false;
   }
 }

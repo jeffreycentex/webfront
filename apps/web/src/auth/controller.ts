@@ -5,7 +5,7 @@ import {
   type SetupRequest,
 } from '@webfront/shared';
 import { z } from 'zod';
-import { ApiRequestError } from '../lib/api';
+import { ApiRequestError, isUnreachable } from '../lib/api';
 import { defaultDeviceName } from '../lib/platform';
 
 /**
@@ -64,6 +64,11 @@ export interface AuthDeps {
     login(request: LoginRequest): Promise<SessionInfo>;
     logout(): Promise<void>;
     passkeyLogin(deviceName: string): Promise<SessionInfo>;
+    /**
+     * Check the password against the server for the current session (step-up; creates no
+     * session). Resolves true/false; throws when the server cannot be reached.
+     */
+    checkPassword?(password: string): Promise<boolean>;
   };
   data: {
     startSync(): Promise<void> | void;
@@ -288,6 +293,23 @@ export function createAuthController(deps: AuthDeps): AuthController {
       void refresh();
     },
     async unlockWithPassword(password) {
+      // Online: the server decides, so a password changed on another device stops working
+      // here too. The local verifier is only the offline fallback.
+      if (snap.serverReachable && snap.session && deps.api.checkPassword) {
+        let ok: boolean | null = null;
+        try {
+          ok = await deps.api.checkPassword(password);
+        } catch (err) {
+          // Unreachable now: fall through to the local check. Other errors (rate limit) surface.
+          if (!isUnreachable(err)) throw err;
+        }
+        if (ok === true) {
+          void deps.verifier.set(password);
+          controller.unlock();
+          return true;
+        }
+        if (ok === false) return false;
+      }
       const local = await deps.verifier.check(password);
       if (local === true) {
         controller.unlock();

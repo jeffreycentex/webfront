@@ -68,7 +68,8 @@ function UnlockScreen({
     let live = true;
     apiFetch(API.auth.passkeys, { schema: passkeyListResponseSchema }).then(
       (r) => live && setNoPasskeys(r.passkeys.length === 0),
-      () => undefined,
+      // Could not ask: offer the password too rather than a passkey button that may not work.
+      () => live && setNoPasskeys(true),
     );
     return () => {
       live = false;

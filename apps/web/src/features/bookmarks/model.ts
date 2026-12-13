@@ -241,13 +241,17 @@ export function fallbackTitle(url: string): string {
 /**
  * The `javascript:` bookmarklet that opens the capture window for the current page. The origin
  * is baked in; the page's own URL and title are passed in the query string.
+ *
+ * `noopener` and an unnamed window: the bookmarklet runs inside an untrusted page, which must
+ * get no handle on the capture window (a named window can be looked up with
+ * `window.open('', name)` and navigated somewhere else).
  */
 export function buildBookmarklet(origin: string): string {
   const base = JSON.stringify(`${origin}/capture`);
   const code =
     `(function(){var u=encodeURIComponent(location.href),t=encodeURIComponent(document.title||'');` +
-    `window.open(${base}+'?url='+u+'&title='+t,'webfront_capture',` +
-    `'popup=yes,width=440,height=560,noopener=no');})();`;
+    `window.open(${base}+'?url='+u+'&title='+t,'_blank',` +
+    `'popup=yes,width=440,height=560,noopener,noreferrer');})();`;
   return `javascript:${code}`;
 }
 

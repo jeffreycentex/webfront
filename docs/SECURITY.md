@@ -57,6 +57,10 @@ accepted.
   when the account has no passkeys, the browser cannot use them, or the device is offline,
   and `/step-up/password` does not check the setting, so the owner can never lock
   themselves out. Step-up password failures count against the sign-in rate limiter.
+  Consequence, accepted: anyone at an unlocked browser who knows the account password can get
+  past "Require passkey" by taking the device offline (a passkey needs a server challenge, so
+  offline only the password can work). Such a person could also read the data straight from
+  IndexedDB with the developer tools, so the setting is no stronger than the screen lock.
 - **CSV exports** are generated in the browser. Text cells that start with `=`, `+`, `-`, `@`,
   tab or CR are prefixed with `'` (formula injection); plain numbers are written as numbers.
 
@@ -229,7 +233,9 @@ Test: `bookmarks/renderMarkdown.test.ts`.
 - **A8. `TRUST_PROXY=true` (default)** trusts the right-most `X-Forwarded-For`. This is
   correct behind `tailscale serve` on localhost. If someone binds `HOST=0.0.0.0` without a
   proxy, clients could spoof their per-IP rate-limit key (the global limit still holds); set
-  `TRUST_PROXY=false` in that case. The e2e servers run with `TRUST_PROXY=false`.
+  `TRUST_PROXY=false` in that case. The e2e servers run with `TRUST_PROXY=false`. Since
+  2026-12-12 the server logs a warning at startup when `TRUST_PROXY` is on and `HOST` is not a
+  loopback address.
 - **A9. Remote images in wiki pages** load directly from the remote host (no referrer is sent).
   This reveals the viewer's IP to that host, which is the owner's own choice of content.
 - **A10. The app shell, bundles and source maps are public** (unauthenticated static files).
@@ -370,3 +376,33 @@ the database (migration 020 only adds a `meta` row, which old code ignores).
 - Set-aside changes are kept only on the device, unencrypted like the rest of its local copy,
   until sign-out clears them. Attachments uploaded while offline are not set aside; their wiki
   references are, and unreferenced files are removed by the attachments cleanup.
+
+## Review fixes (2026-12-12)
+
+From an external code review; each item has a test unless noted.
+
+- **Bookmarklet** opened the capture window with `noopener=no` and a fixed window name, so the
+  untrusted page it runs on could find that window (`window.open('', name)`) and navigate it,
+  e.g. to a look-alike sign-in page. It now opens an unnamed window with `noopener,noreferrer`.
+- **Wiki links** to `//host/...` (protocol-relative) were not treated as external: they now get
+  `target="_blank" rel="noopener noreferrer"` like `https://` links. The wiki renderer uses a
+  private DOMPurify instance (as the bookmark notes already did), and a pending-image URL set
+  after sanitising must be a `blob:` URL.
+- **Idle lock** checked the password against the local verifier first, so after a password
+  change on another device the old one still unlocked this browser. When the server is
+  reachable it now decides (`/step-up/password`, no new session); the verifier is the offline
+  fallback and is refreshed on success.
+- **Export** text now names Finance, Mileage and MARS and says the file holds Finance data in
+  clear text even while Finance is locked.
+- **Sync stamps** with impossible or non-canonical dates (`2026-99-99…`, `2026-02-31…`) passed
+  the pattern check and made `parseHlc` throw inside the push transaction (a 500 for the whole
+  batch). The schema now rejects them, and the server rejects just that change if one gets
+  through.
+- **Sign-in limiter**: when the Argon2 queue is full (429) or the hasher fails, the attempt is
+  no longer counted as a wrong password (login, step-up and password change).
+- **Startup warning** for `TRUST_PROXY` on a non-loopback `HOST` (see A8).
+- **Client sync robustness** (not security, same review): stopping sync while it starts no
+  longer leaves the leader lock held; sign-out waits for the leader to stop before clearing and
+  pages downloaded for the old data are dropped; writes from a tab that read data before
+  another tab reset it are rejected as stale; a push answer missing results backs off instead
+  of retrying in a tight loop.

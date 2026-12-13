@@ -185,6 +185,7 @@ export async function findIcon(pageUrl: string, deps: IconFetchDeps): Promise<Fo
         maxRedirects: 3,
         insecureTls: true,
         accept: 'image/*',
+        abortOversize: true,
       });
       if (res.status !== 200 || res.truncated || res.body.length < 16) continue;
       const type = sniffImage(res.body);

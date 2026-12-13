@@ -165,4 +165,20 @@ describe('attachments API', () => {
     expect(ids).toEqual([a.id, c.id].sort());
     expect(existsSync(path.join(ctx.config.attachmentsDir, b.id.slice(0, 2), b.id))).toBe(false);
   });
+
+  it('uploading an old unreferenced image again keeps it from cleanup', async () => {
+    const { app, ctx } = await setup();
+    const a = (await (await upload(app, PNG)).json()) as { id: string };
+    const old = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    ctx.db.run('UPDATE attachments SET created_at = ? WHERE id = ?', old, a.id);
+    expect((await upload(app, PNG)).status).toBeLessThan(300); // pasted again into a page
+    const res = await app.request('/api/attachments/cleanup', { method: 'POST' });
+    expect(await res.json()).toMatchObject({ removed: 0 });
+  });
+
+  it('concurrent uploads of the same image both succeed', async () => {
+    const { app } = await setup();
+    const results = await Promise.all([upload(app, PNG), upload(app, PNG), upload(app, PNG)]);
+    expect(results.map((r) => r.status < 300)).toEqual([true, true, true]);
+  });
 });

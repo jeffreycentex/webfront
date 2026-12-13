@@ -176,6 +176,26 @@ describe('limits and bad input', () => {
     expect(many.ok).toBe(false);
     if (!many.ok) expect(many.error).toMatch(/limit is 2/);
   });
+  it('counts the size cap in UTF-8 bytes, not string length', () => {
+    const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF="https://a.example/">${'é'.repeat(60)}</A></DL>`;
+    const bytes = new TextEncoder().encode(html).byteLength;
+    expect(html.length).toBeLessThan(bytes);
+    expect(parseBookmarksHtml(html, { maxBytes: bytes - 1 }).ok).toBe(false);
+    expect(parseBookmarksHtml(html, { maxBytes: bytes }).ok).toBe(true);
+  });
+
+  it('skips links inside noscript even below the depth limit', () => {
+    const deep = '<DL><p>'.repeat(320);
+    const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>${deep}<DT><A HREF="https://ok.example/">ok</A><noscript><A HREF="https://hidden.example/">x</A></noscript>`;
+    const r = parseBookmarksHtml(html);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      const urls = JSON.stringify(r);
+      expect(urls).toContain('https://ok.example/');
+      expect(urls).not.toContain('hidden.example');
+    }
+  });
+
   it('rejects files that are not bookmark exports', () => {
     expect(parseBookmarksHtml('{"roots":{}}').ok).toBe(false);
     expect(parseBookmarksHtml('<html><body><p>hi</p></body></html>').ok).toBe(false);

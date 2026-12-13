@@ -205,7 +205,12 @@ export function createRecordStore(deps: RecordStoreDeps): ServerRecordStore {
         const unknown = !hasOwn(def.fields.shape, key) && key !== 'deleted';
         return reject(unknown ? 'unknown_field' : 'invalid_value', checked.error);
       }
-      const wall = parseHlc(fc.hlc).wall;
+      let wall: number;
+      try {
+        wall = parseHlc(fc.hlc).wall;
+      } catch {
+        return reject('invalid_value', `${collection}.${key}: invalid timestamp`);
+      }
       if (wall - nowMs > MAX_CLOCK_DRIFT_MS) {
         return reject(
           'clock_drift',

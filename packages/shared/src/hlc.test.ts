@@ -110,3 +110,19 @@ describe('HLC', () => {
     expect(restarted.tick() > s4).toBe(true);
   });
 });
+
+describe('impossible wall times', () => {
+  it('rejects stamps whose date is not real or not canonical', async () => {
+    const { hlcSchema, isValidHlc, parseHlc } = await import('./hlc.js');
+    const bad = [
+      '2026-99-99T99:99:99.999Z-0000-0123456789abcdef',
+      '2026-02-31T00:00:00.000Z-0000-0123456789abcdef',
+    ];
+    for (const s of bad) {
+      expect(isValidHlc(s)).toBe(false);
+      expect(hlcSchema.safeParse(s).success).toBe(false);
+      expect(() => parseHlc(s)).toThrow();
+    }
+    expect(isValidHlc('2026-12-12T10:00:00.000Z-0001-0123456789abcdef')).toBe(true);
+  });
+});

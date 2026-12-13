@@ -24,6 +24,12 @@ export interface HttpRequestOptions {
   maxRedirects: number;
   insecureTls?: boolean;
   accept?: string;
+  /**
+   * When the declared Content-Length is over `maxBytes`, stop at once (`truncated`, empty
+   * body) instead of reading the first `maxBytes`. For images, where a partial body is useless;
+   * HTML pages keep the default, since their head is what is read.
+   */
+  abortOversize?: boolean;
 }
 
 export interface HttpResult {
@@ -116,7 +122,14 @@ function once(options: HttpRequestOptions, url: URL, deadline: number): Promise<
             }),
           );
         const len = Number(headers['content-length']);
-        if (Number.isFinite(len) && len > options.maxBytes) truncated = true;
+        if (Number.isFinite(len) && len > options.maxBytes) {
+          truncated = true;
+          if (options.abortOversize) {
+            done();
+            req.destroy();
+            return;
+          }
+        }
         res.on('data', (chunk: Buffer) => {
           if (settled) return;
           const room = options.maxBytes - size;

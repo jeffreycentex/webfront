@@ -140,7 +140,7 @@ export function createSyncFeature(options: SyncFeatureOptions = {}) {
           ctx.events.on('records.changed', (p) => {
             if (closed) return;
             const data: SyncChangedEvent = { maxSeq: p.maxSeq, originClientId: p.originClientId };
-            void stream.writeSSE({ event: SYNC_EVENT.changed, data: JSON.stringify(data) });
+            stream.writeSSE({ event: SYNC_EVENT.changed, data: JSON.stringify(data) }).catch(close); // client gone
           }),
         );
         cleanups.push(
@@ -149,7 +149,7 @@ export function createSyncFeature(options: SyncFeatureOptions = {}) {
           }),
         );
         const timer = setInterval(() => {
-          if (!closed) void stream.write(': ping\n\n');
+          if (!closed) stream.write(': ping\n\n').catch(close);
         }, heartbeatMs);
         cleanups.push(() => clearInterval(timer));
 
@@ -158,7 +158,7 @@ export function createSyncFeature(options: SyncFeatureOptions = {}) {
           epoch: store.epoch(),
           maxSeq: store.maxSeq(),
         };
-        void stream.writeSSE({ event: SYNC_EVENT.hello, data: JSON.stringify(hello) });
+        stream.writeSSE({ event: SYNC_EVENT.hello, data: JSON.stringify(hello) }).catch(close);
 
         await done; // returning closes the stream
       });

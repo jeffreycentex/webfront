@@ -1,4 +1,4 @@
-import type Dexie from 'dexie';
+import Dexie from 'dexie';
 import type { z } from 'zod';
 import {
   CLIENT_ID_PATTERN,
@@ -282,6 +282,26 @@ export class LocalStore {
    */
   private ackedGeneration: number | undefined;
   private acking: Promise<void> = Promise.resolve();
+  /**
+   * The stored generation when this tab first read data, before the generation watcher has
+   * reported one. A write made in that window is checked against it, so data read before a
+   * reset in another tab cannot be written into the new generation.
+   */
+  private firstReadStarted = false;
+  private firstReadGeneration: number | undefined;
+
+  private noteRead(): void {
+    if (this.ackedGeneration !== undefined || this.firstReadStarted) return;
+    this.firstReadStarted = true;
+    // Outside any caller's transaction; the value is kept for write() to use synchronously
+    // (methods here await only Dexie promises, so they stay safe inside transactions).
+    void Dexie.ignoreTransaction(() => this.storedGeneration()).then(
+      (g) => {
+        this.firstReadGeneration = g;
+      },
+      () => undefined,
+    );
+  }
 
   constructor(
     readonly db: Dexie,
@@ -493,6 +513,7 @@ export class LocalStore {
   /* ---------------------------------------------------------------------------- reads */
 
   async getRaw(collection: CollectionName, id: string): Promise<AnyRecord | undefined> {
+    this.noteRead();
     const rec = (await this.table(collection).get(id)) as AnyRecord | undefined;
     return rec ? withDefaults(collection, rec) : undefined;
   }
@@ -512,6 +533,7 @@ export class LocalStore {
     collection: N,
     options: QueryOptions<N> = {},
   ): Promise<RecordOf<N>[]> {
+    this.noteRead();
     const where = Object.entries((options.where ?? {}) as Record<string, unknown>).filter(
       ([, v]) => v !== undefined,
     );
@@ -592,9 +614,10 @@ export class LocalStore {
   ): Promise<AnyRecord> {
     const def = collections[collection];
     let stale = false;
+    const baseline = this.ackedGeneration ?? this.firstReadGeneration;
     const stored = await this.db.transaction('rw', [collection, OUTBOX, META], async () => {
       const generation = await this.storedGeneration();
-      if (this.ackedGeneration === undefined) this.ackedGeneration = generation;
+      if (this.ackedGeneration === undefined) this.ackedGeneration = baseline ?? generation;
       if (generation !== this.ackedGeneration) {
         // Thrown after the transaction (an error named DataError thrown inside it would be
         // rewrapped by Dexie as its own DataError).
@@ -871,6 +894,8 @@ export class LocalStore {
    */
   async applyPull(
     page: PullResponse,
+    /** When given, nothing is written unless the stored data generation still equals it. */
+    expectedGeneration?: number,
   ): Promise<{ changed: number; invalid: number; unknown: number }> {
     const valid: Array<{ collection: CollectionName; record: AnyRecord }> = [];
     let invalid = 0;
@@ -893,9 +918,17 @@ export class LocalStore {
 
     let changed = 0;
     const changedCollections = new Set<CollectionName>();
+    let stale = false;
     await this.db.transaction('rw', this.allTables(), async () => {
       changed = 0;
       changedCollections.clear();
+      if (
+        expectedGeneration !== undefined &&
+        (await this.storedGeneration()) !== expectedGeneration
+      ) {
+        stale = true;
+        return;
+      }
       const clock = await this.loadClock();
       for (const { record } of valid) observe(clock, record.clocks);
       for (const { collection, record } of valid) {
@@ -908,6 +941,7 @@ export class LocalStore {
       if (page.cursor > cur) await this.setMeta('cursor', page.cursor);
       await this.saveClock(clock);
     });
+    if (stale) throw new DataError('stale', 'local data was reset while this page was downloading');
     if (changedCollections.size > 0) this.emitPullApplied([...changedCollections]);
     return { changed, invalid, unknown };
   }

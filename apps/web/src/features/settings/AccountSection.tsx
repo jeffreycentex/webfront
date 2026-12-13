@@ -14,6 +14,7 @@ import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/brow
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/auth';
+import { notifyPasskeysChanged } from '@/auth/passkeyEvents';
 import { useSyncStatus } from '@/data';
 import { ApiRequestError, NetworkError, apiFetch } from '@/lib/api';
 import {
@@ -202,6 +203,7 @@ function Passkeys() {
       const r = await apiFetch(API.auth.passkeys, { schema: passkeyListResponseSchema });
       setList(r.passkeys);
       setError(null);
+      notifyPasskeysChanged(r.passkeys.length);
     } catch (err) {
       setError(errorText(err, 'Could not load passkeys.'));
     }

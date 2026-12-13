@@ -63,9 +63,13 @@ export function MarkdownView({
     const href = a.getAttribute('href') ?? '';
     if (href.startsWith('#')) {
       e.preventDefault();
-      document
-        .getElementById(decodeURIComponent(href.slice(1)))
-        ?.scrollIntoView({ block: 'start' });
+      let id = href.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        // Malformed escape (#%E0%A4%A): look the raw fragment up instead.
+      }
+      document.getElementById(id)?.scrollIntoView({ block: 'start' });
     } else if (
       href.startsWith('/') &&
       !href.startsWith('//') &&

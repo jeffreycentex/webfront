@@ -21,7 +21,15 @@ export function setIdleLockMinutes(minutes: number): void {
 
 function subscribe(fn: () => void) {
   listeners.add(fn);
-  return () => listeners.delete(fn);
+  // Changed in another tab: localStorage fires `storage` there, not in the tab that wrote it.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === IDLE_LOCK_KEY || e.key === null) fn();
+  };
+  if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(fn);
+    if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
+  };
 }
 
 export function useIdleLockMinutes(): [number, (minutes: number) => void] {
