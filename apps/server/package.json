@@ -19,7 +19,7 @@
     "@simplewebauthn/server": "^14.1.0",
     "@webfront/shared": "0.1.0",
     "better-sqlite3": "^13.2.0",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "node-ical": "^0.27.7",
     "zod": "^4.6.7"
   },
