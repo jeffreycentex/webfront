@@ -23,8 +23,8 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
-    "@types/node": "^22.20.7",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^22.20.8",
     "concurrently": "^10.1.0",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
