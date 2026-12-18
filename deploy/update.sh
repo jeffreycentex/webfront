@@ -4,12 +4,14 @@
 #   webfront-update --src /path/dir    use another checkout (git pull if it is a repo)
 #   webfront-update --tarball f.tar.gz unpack a release tarball
 #   webfront-update --no-pull          rebuild the checkout as it is
+#   webfront-update --no-node          do not update Node.js (by default the latest 22.x,
+#                                      checksum verified, is installed if newer)
 set -euo pipefail
 
 APP_DIR=/opt/webfront
 ENV_FILE=/etc/webfront/webfront.env
 KEEP_RELEASES=2
-SRC=""; TARBALL=""; PULL=1
+SRC=""; TARBALL=""; PULL=1; NODE_UPDATE=1
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
@@ -20,7 +22,8 @@ while [ $# -gt 0 ]; do
     --src) SRC="${2:?}"; shift 2 ;;
     --tarball) TARBALL="${2:?}"; shift 2 ;;
     --no-pull) PULL=""; shift ;;
-    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
+    --no-node) NODE_UPDATE=""; shift ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -79,6 +82,17 @@ else
     | tar -C "$REL" -xf -
 fi
 [ -f "$REL/package.json" ] || die "release is missing package.json"
+
+# Node security releases come out often; take the latest of the same major line before the
+# build, so the build and the service run on it. Same major = same native module ABI, so
+# better-sqlite3 needs no rebuild. A failure here only warns: the update goes on with the
+# Node already installed. The previous Node stays in /usr/local/lib/nodejs for rollback.
+if [ -n "$NODE_UPDATE" ] && [ -r "$REL/deploy/node.sh" ]; then
+  log "Checking Node.js"
+  # shellcheck source=node.sh
+  . "$REL/deploy/node.sh"
+  node_refresh || warn "Node.js update failed; continuing with $(node -v 2>/dev/null || echo 'the installed Node')"
+fi
 
 (
   cd "$REL"
