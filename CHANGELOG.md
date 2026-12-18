@@ -2,6 +2,12 @@
 
 Notable changes to Webfront. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Webfront is not versioned yet, so entries are grouped by date.
 
+## 2026-12-18
+
+### Changed
+
+- `webfront-update` (and a re-run of `install.sh`) now installs the latest Node 22.x when newer than the one in use, checksum-verified, before building; `--no-node` skips it. The previous Node version is kept for rollback. Prompted by the 9 December Node security release (22.24.0). The Node steps live in `deploy/node.sh`, with tests.
+
 ## 2026-12-12
 
 ### Security

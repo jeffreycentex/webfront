@@ -63,36 +63,16 @@ node_ok() {
     [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge "$NODE_MAJOR" ]
 }
 
+# shellcheck source=node.sh
+. "$SCRIPT_DIR/node.sh"
 install_node() {
-  local arch tmp base ver file
-  case "$(dpkg --print-architecture)" in
-    amd64) arch=x64 ;;
-    arm64) arch=arm64 ;;
-    *) die "unsupported architecture $(dpkg --print-architecture)" ;;
-  esac
-  tmp="$(mktemp -d)"
-  base="https://nodejs.org/dist/latest-v${NODE_MAJOR}.x"
-  log "Resolving latest Node ${NODE_MAJOR}.x"
-  curl -fsSL --proto '=https' --tlsv1.2 -o "$tmp/SHASUMS256.txt" "$base/SHASUMS256.txt"
-  file="$(awk -v a="linux-$arch.tar.xz" '$2 ~ a"$" {print $2; exit}' "$tmp/SHASUMS256.txt")"
-  [ -n "$file" ] || die "no Node tarball found for $arch"
-  ver="${file#node-}"; ver="${ver%%-linux-*}"
-  log "Downloading $file"
-  curl -fsSL --proto '=https' --tlsv1.2 -o "$tmp/$file" "$base/$file"
-  log "Verifying SHA-256"
-  (cd "$tmp" && grep -F " $file" SHASUMS256.txt | sha256sum -c - >/dev/null) \
-    || die "checksum mismatch for $file"
-  mkdir -p "$NODE_PREFIX"
-  rm -rf "${NODE_PREFIX:?}/node-$ver"
-  mkdir "$NODE_PREFIX/node-$ver"
-  tar -xJf "$tmp/$file" -C "$NODE_PREFIX/node-$ver" --strip-components=1
-  ln -sfn "$NODE_PREFIX/node-$ver" "$NODE_PREFIX/current"
-  for b in node npm npx corepack; do ln -sfn "$NODE_PREFIX/current/bin/$b" "/usr/local/bin/$b"; done
-  rm -rf "$tmp"
+  log "Installing the latest Node ${NODE_MAJOR}.x"
+  node_install || die "Node install failed"
 }
 
 if node_ok; then
-  log "Node $(node -v) already installed"
+  log "Node $(node -v) already installed; checking for a newer ${NODE_MAJOR}.x"
+  node_refresh || warn "Node.js update check failed; keeping $(node -v)"
 else
   install_node
 fi
