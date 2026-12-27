@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { Button, EmptyState, Panel, Skeleton } from '@/ui';
 import { BookmarkRow } from './BookmarkRow';
+import { Masonry, sectionWeight } from './Masonry';
 import { useBookmarks, useCategories, useStatuses, useTagColours } from './data';
 import {
   buildSections,
@@ -45,11 +46,14 @@ export function BookmarkColumns({ query = '' }: { query?: string }) {
   if (sections.length === 0) return <p className="text-sm text-fg-3">No matching bookmarks.</p>;
 
   return (
-    <div className="[column-gap:0.5rem] [column-width:16rem]">
-      {sections.map((s) => (
-        <ReadOnlyPanel key={sectionId(s)} section={s} statuses={statuses} tagColours={tagColours} />
-      ))}
-    </div>
+    <Masonry
+      minColumnRem={16}
+      items={sections.map((s) => ({
+        key: sectionId(s),
+        weight: sectionWeight(s),
+        node: <ReadOnlyPanel section={s} statuses={statuses} tagColours={tagColours} />,
+      }))}
+    />
   );
 }
 
@@ -77,7 +81,7 @@ function ReadOnlyPanel({
       title={section.category?.name ?? 'Uncategorised'}
       colour={section.category?.colour ?? null}
       headingLevel={3}
-      className="mb-2 break-inside-avoid"
+      className="mb-2"
       actions={<span className="text-2xs text-fg-3">{sectionBookmarks(section).length}</span>}
     >
       <ul className="divide-y divide-line">{rows(section)}</ul>

@@ -41,6 +41,7 @@ import { BookmarkDetails } from './BookmarkDetails';
 import { BookmarkForm } from './BookmarkForm';
 import { CategoryForm } from './CategoryForm';
 import { useBookmarks, useCategories, useStatuses, useTagColours } from './data';
+import { Masonry } from './Masonry';
 import { MoveDialog } from './MoveDialog';
 import {
   buildSections,
@@ -325,11 +326,14 @@ export function BookmarksPage() {
       )}
 
       {loading ? (
-        <div className="[column-gap:0.5rem] [column-width:18rem]">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="mb-2 h-40 w-full break-inside-avoid" />
-          ))}
-        </div>
+        <Masonry
+          minColumnRem={18}
+          items={[0, 1, 2].map((i) => ({
+            key: String(i),
+            weight: 1,
+            node: <Skeleton className="mb-2 h-40 w-full" />,
+          }))}
+        />
       ) : empty ? (
         <EmptyState
           icon={<BookmarkIcon />}

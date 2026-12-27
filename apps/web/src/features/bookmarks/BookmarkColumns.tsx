@@ -32,6 +32,7 @@ import {
 } from '@/ui';
 import { useBookmarkActions } from './actions';
 import { BookmarkRow } from './BookmarkRow';
+import { Masonry, sectionWeight } from './Masonry';
 import {
   sectionBookmarks,
   sectionId,
@@ -122,11 +123,14 @@ export function BookmarkColumns(props: BookmarkColumnsProps) {
   return (
     <DndContext sensors={sensors} collisionDetection={collision} onDragEnd={onDragEnd}>
       <SortableContext items={items} strategy={rectSortingStrategy} disabled={!dragEnabled}>
-        <div className="[column-gap:0.5rem] [column-width:18rem]">
-          {sections.map((s) => (
-            <CategoryPanel key={sectionId(s)} section={s} siblings={topCategories} {...props} />
-          ))}
-        </div>
+        <Masonry
+          minColumnRem={18}
+          items={sections.map((s) => ({
+            key: sectionId(s),
+            weight: sectionWeight(s, props.collapsed.has(sectionId(s))),
+            node: <CategoryPanel section={s} siblings={topCategories} {...props} />,
+          }))}
+        />
       </SortableContext>
     </DndContext>
   );
@@ -178,7 +182,7 @@ function CategoryPanel({
         transition: sortable.transition,
         opacity: sortable.isDragging ? 0.6 : undefined,
       }}
-      className="mb-2 break-inside-avoid"
+      className="mb-2"
     >
       <Panel
         title={
