@@ -1051,6 +1051,9 @@
   .pl-safe {
     padding-left: env(safe-area-inset-left);
   }
+  .pr-safe {
+    padding-right: env(safe-area-inset-right);
+  }
   /* Micro-label used by panel headers and section titles. */
   .label-caps {
     font-size: var(--text-2xs);
@@ -1114,4 +1117,22 @@
    max-w-* utility on each page's container. */
 :root:not([data-page-width='comfortable']) .wf-page {
   max-width: none;
+}
+
+/* The app header and <main> keep clear of the phone's status area and rounded corners in the
+   installed app (viewport-fit=cover). Unlayered so it wins over the padding utilities. The header
+   grows by the top inset instead of squeezing its row into a fixed height. */
+.wf-header {
+  height: calc(var(--header-h) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  padding-left: max(0.625rem, env(safe-area-inset-left));
+  padding-right: max(0.625rem, env(safe-area-inset-right));
+}
+.wf-main {
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+@media (max-width: 639px) {
+  .wf-main {
+    padding-right: max(0.625rem, env(safe-area-inset-right));
+  }
 }

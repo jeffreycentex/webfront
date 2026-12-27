@@ -24,7 +24,48 @@ export function buildLabel(b: BuildInfo | null | undefined, locale?: string): st
   return [b.commit ?? 'unknown commit', date].filter(Boolean).join(' · ');
 }
 
+type Insets = { top: number; right: number; bottom: number; left: number };
+
+/** The safe-area insets the browser reports, measured with a probe padded by env(). */
+function measureInsets(): Insets | null {
+  if (typeof document === 'undefined') return null;
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const px = (v: string) => Math.round(parseFloat(v) || 0);
+  const out = {
+    top: px(cs.paddingTop),
+    right: px(cs.paddingRight),
+    bottom: px(cs.paddingBottom),
+    left: px(cs.paddingLeft),
+  };
+  probe.remove();
+  return out;
+}
+
+function useScreenInfo(): string | null {
+  const [info, setInfo] = useState<string | null>(null);
+  useEffect(() => {
+    const update = () => {
+      const i = measureInsets();
+      if (!i) return;
+      const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
+      setInfo(
+        `${window.innerWidth}×${window.innerHeight}, ${standalone ? 'installed app' : 'browser'}, ` +
+          `safe areas top ${i.top} · right ${i.right} · bottom ${i.bottom} · left ${i.left}`,
+      );
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return info;
+}
+
 export default function AboutSection() {
+  const screen = useScreenInfo();
   const { openShortcuts } = useShellActions();
   const [server, setServer] = useState<{ version: string; build: BuildInfo | null } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -59,6 +100,7 @@ export default function AboutSection() {
           <span className="text-warn-text"> (older than the server: reload to update)</span>
         )}
       </p>
+      {screen && <p className="text-fg-3">Screen: {screen}</p>}
       <p className="text-fg-3">
         Your data lives on your own server and in this browser. No telemetry.
       </p>

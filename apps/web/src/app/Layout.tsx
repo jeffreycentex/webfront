@@ -219,7 +219,7 @@ export function Layout() {
           <main
             id="main"
             tabIndex={-1}
-            className="scroll-thin relative min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-2.5 outline-none max-sm:px-2.5"
+            className="wf-main scroll-thin relative min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-2.5 outline-none max-sm:px-2.5"
           >
             <Outlet key={dataGeneration} />
           </main>
@@ -374,7 +374,7 @@ function Header({
   title: string | undefined;
 }) {
   return (
-    <header className="flex h-(--header-h) shrink-0 items-center gap-2 border-b border-line bg-surface px-2.5 pt-safe">
+    <header className="wf-header flex shrink-0 items-center gap-2 border-b border-line bg-surface">
       {phone ? (
         <>
           <Logo size={22} />
@@ -537,7 +537,7 @@ function TabBar({ nav: desktopNav, vertical = false }: { nav: NavEntry[]; vertic
         'flex shrink-0 bg-surface',
         vertical
           ? 'scroll-thin w-[64px] flex-col overflow-y-auto border-r border-line pl-safe pt-safe pb-safe'
-          : 'border-t border-line pb-safe',
+          : 'border-t border-line pb-safe pl-safe pr-safe',
       )}
     >
       {primary.map((n) => (
