@@ -8,6 +8,7 @@ import postits from './postits/index';
 import settings from './settings/index';
 import shopping from './shopping/index';
 import tasks from './tasks/index';
+import today from './today/index';
 import weather from './weather/index';
 import wiki from './wiki/index';
 import type { FeatureDescriptor } from './types';
@@ -19,6 +20,7 @@ import type { FeatureDescriptor } from './types';
  */
 export const features: readonly FeatureDescriptor[] = [
   dashboard,
+  today,
   bookmarks,
   postits,
   tasks,

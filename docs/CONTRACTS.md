@@ -177,7 +177,8 @@ lower numbers are fine. Never edit an applied file; add a new one. Use `STRICT` 
 | 040–049 | services (Task 5)                |
 | 050–059 | attachments (Task 8)             |
 | 060–069 | favicons (Task 5)                |
-| 070–099 | integrator                       |
+| 070–079 | habits (Today page)              |
+| 080–099 | integrator                       |
 
 The core tables are `meta(key, value)`, seeded with `server_id` and `records_seq`, and
 `records(collection, id, data JSON, clocks JSON, deleted, created_at, updated_at, seq)` with

@@ -4,6 +4,8 @@
 
 /** At most one automatic snapshot per page per this interval while editing. */
 export const SNAPSHOT_INTERVAL_MS = 5 * 60_000;
+/** Journal entries (pages with a `journalDate`) snapshot at most hourly. */
+export const JOURNAL_SNAPSHOT_INTERVAL_MS = 60 * 60_000;
 
 export interface RevisionLike {
   id: string;
@@ -17,18 +19,20 @@ export type SnapshotReason = 'edit' | 'leave' | 'merge' | 'restore' | 'conflict'
  * Should a snapshot of `body` be taken now?
  *  - never when it equals the latest revision's body;
  *  - always for merge / restore / conflict / create / leave (forced points);
- *  - for ordinary edits, only if the latest revision is older than SNAPSHOT_INTERVAL_MS.
+ *  - for ordinary edits, only if the latest revision is older than `intervalMs`
+ *    (SNAPSHOT_INTERVAL_MS; JOURNAL_SNAPSHOT_INTERVAL_MS for journal entries).
  */
 export function shouldSnapshot(
   latest: RevisionLike | undefined,
   body: string,
   reason: SnapshotReason,
   now: number,
+  intervalMs: number = SNAPSHOT_INTERVAL_MS,
 ): boolean {
   if (latest && latest.body === body) return false;
   if (!latest) return body.trim().length > 0 || reason !== 'edit';
   if (reason !== 'edit') return true;
-  return now - Date.parse(latest.createdAt) >= SNAPSHOT_INTERVAL_MS;
+  return now - Date.parse(latest.createdAt) >= intervalMs;
 }
 
 export interface RetentionRule {
@@ -94,4 +98,22 @@ export function revisionsToPrune(
     excess--;
   }
   return sorted.filter((r) => !keep.has(r.id)).map((r) => r.id);
+}
+
+/**
+ * Journal entries whose day is over keep only their newest revision (plus `protect`, e.g. the
+ * page's base revision): one saved copy per day. Entries for today or later keep the normal
+ * rule, so the day's hourly snapshots are there to go back to.
+ */
+export function journalRevisionsToPrune(
+  revisions: readonly RevisionLike[],
+  protect: ReadonlySet<string> = new Set(),
+): string[] {
+  const sorted = [...revisions].sort((a, b) =>
+    a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1,
+  );
+  return sorted
+    .slice(1)
+    .filter((r) => !protect.has(r.id))
+    .map((r) => r.id);
 }
