@@ -22,3 +22,7 @@ coverage/
 # Playwright output
 test-results/
 playwright-report/
+
+# Tool caches written into the repo when HOME points here
+/Library/
+/.npm/
