@@ -97,7 +97,7 @@ export function MarsPage() {
   const nowIso = new Date(now).toISOString();
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
+    <div className="wf-page mx-auto flex w-full max-w-6xl flex-col gap-3">
       <PageHeader
         title="MARS net log"
         icon={<Radio aria-hidden />}

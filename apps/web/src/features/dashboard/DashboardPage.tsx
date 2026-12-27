@@ -61,7 +61,7 @@ export function DashboardPage() {
   const gap = density === 'compact' ? 'gap-2' : 'gap-3.5';
 
   return (
-    <div className={cx('mx-auto flex w-full max-w-[1800px] flex-col', gap)}>
+    <div className={cx('wf-page mx-auto flex w-full max-w-[1800px] flex-col', gap)}>
       <div className="flex items-center gap-3">
         {!searchHidden && <SearchBar query={query} onQueryChange={setQuery} engine={engine} />}
         <DateLine className={cx(searchHidden ? 'block' : 'max-md:hidden')} />

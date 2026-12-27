@@ -64,7 +64,7 @@ export function SettingsPage() {
   }, [hash]);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-2">
+    <div className="wf-page mx-auto flex max-w-4xl flex-col gap-2">
       <PageHeader title="Settings" />
       <nav aria-label="Settings sections" className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
         {entries.map((e) => (

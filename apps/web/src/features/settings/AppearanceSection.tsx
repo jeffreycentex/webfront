@@ -20,6 +20,7 @@ import {
 } from '@/ui';
 import { THEMES, type ThemeDef, type ThemeId } from '../../lib/theme';
 import { useSetting } from './useSetting';
+import { readPageWidth, setPageWidth, type PageWidth } from '@/lib/pageWidth';
 import { safeGet, safeSet } from './deviceStorage';
 
 export default function AppearanceSection() {
@@ -176,6 +177,7 @@ function DeviceChoices() {
     const v = safeGet('wf.sidebar');
     return v === 'collapsed' || v === 'expanded' ? v : 'auto';
   });
+  const [width, setWidth] = useState<PageWidth>(readPageWidth);
   const [density, setDensity] = useState(() =>
     safeGet('wf.density') === 'comfortable' ? 'comfortable' : 'compact',
   );
@@ -197,6 +199,20 @@ function DeviceChoices() {
         </Select>
       </label>
       <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
+        Page width
+        <Select
+          value={width}
+          onChange={(e) => {
+            const v = e.target.value as PageWidth;
+            setWidth(v);
+            setPageWidth(v);
+          }}
+        >
+          <option value="full">Full width</option>
+          <option value="comfortable">Comfortable (narrower pages)</option>
+        </Select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
         Dashboard density
         <Select
           value={density}
@@ -210,8 +226,8 @@ function DeviceChoices() {
         </Select>
       </label>
       <p className="text-xs text-fg-3 sm:col-span-2">
-        Theme, sidebar and density are remembered on this device only. Week start is on the Calendar
-        page.
+        Theme, sidebar, page width and density are remembered on this device only. Week start is on
+        the Calendar page.
       </p>
     </div>
   );

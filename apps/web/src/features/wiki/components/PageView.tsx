@@ -30,6 +30,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { journalSettings } from '@webfront/shared';
 import { Link, useNavigate } from 'react-router';
 import {
   Button,
@@ -52,6 +53,7 @@ import { AttachmentError, addImage } from '../attachments';
 import { setColour, setPinned, type WikiPage } from '../data';
 import type { Heading as HeadingT } from '../markdown';
 import { ancestorsOf, sectionColour } from '../lib/tree';
+import { useSetting } from '../../settings/useSetting';
 import { recoverBackup, useBodyEditor, type SaveState } from '../useBodyEditor';
 import { Backlinks } from './Backlinks';
 import { ConflictBanner } from './ConflictBanner';
@@ -109,6 +111,9 @@ export function PageView({
   onOpenTree,
   onCreatePage,
 }: PageViewProps) {
+  // Journal entries are written only on Save / ⌘S unless that is turned off (useBodyEditor).
+  const [manualJournal] = useSetting(journalSettings.manualSave);
+  const manualSave = page.journalDate !== null && manualJournal;
   const phone = useIsPhone();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -120,7 +125,7 @@ export function PageView({
     null,
   );
   const editorRef = useRef<EditorHandle>(null);
-  const editor = useBodyEditor(page);
+  const editor = useBodyEditor(page, { manual: manualSave });
   const preview = useDeferredValue(editor.draft);
   const colour = useMemo(() => sectionColour(pages, page.id), [pages, page.id]);
   const crumbs = useMemo(() => ancestorsOf(pages, page.id), [pages, page.id]);
@@ -128,7 +133,9 @@ export function PageView({
   const editing = mode !== 'read';
 
   // Merge in a draft left behind by a tab that was closed mid-edit.
+  // (Manual-save pages load that draft into the editor as unsaved text instead.)
   useEffect(() => {
+    if (manualSave) return;
     void recoverBackup(page.id).then((recovered) => {
       if (recovered)
         toast({
@@ -136,7 +143,7 @@ export function PageView({
           description: 'Text typed before the tab closed was saved.',
         });
     });
-  }, [page.id, toast]);
+  }, [page.id, toast, manualSave]);
 
   const setMode = (m: ViewMode) => {
     if (m === mode) return;
@@ -161,7 +168,7 @@ export function PageView({
   useHotkeys(
     {
       escape: () => setMode('read'),
-      'mod+s': () => void editor.flush(),
+      'mod+s': () => void editor.save(),
     },
     { enabled: editing && dialog === null, allowInInput: true },
   );
@@ -270,7 +277,27 @@ export function PageView({
           <span className="text-xs text-fg-3" title={new Date(page.updatedAt).toLocaleString()}>
             edited {formatRelativeShort(page.updatedAt)}
           </span>
-          {editing && <SaveIndicator state={editor.state} error={editor.error} />}
+          {(editing || editor.state !== 'saved') && (
+            <SaveIndicator state={editor.state} error={editor.error} />
+          )}
+          {editor.manual && (editing || editor.state !== 'saved') && (
+            <span className="inline-flex items-center gap-1">
+              {editor.state !== 'saved' && editor.state !== 'saving' && (
+                <Button size="sm" variant="ghost" onClick={editor.discard}>
+                  Discard
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={editor.state === 'saved' || editor.state === 'saving'}
+                onClick={() => void editor.save()}
+                title="Save (⌘S)"
+              >
+                Save
+              </Button>
+            </span>
+          )}
           <Toolbar label="View" className="rounded-md border border-line p-0.5">
             {(phone ? (['read', 'edit'] as const) : (['read', 'edit', 'split'] as const)).map(
               (m) => {

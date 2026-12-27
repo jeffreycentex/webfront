@@ -72,7 +72,7 @@ export function MileagePage() {
   const loading = routes === undefined || trips === undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
+    <div className="wf-page mx-auto flex w-full max-w-6xl flex-col gap-3">
       <PageHeader
         title="Mileage"
         icon={<Car aria-hidden />}

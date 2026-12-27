@@ -358,4 +358,9 @@ export const journalSettings = {
   prompt: defineSetting('journal.prompt', z.string().max(300), ''),
   /** The `Journal` wiki page; null until the first entry creates it. */
   rootPageId: defineSetting('journal.rootPageId', z.uuid().nullable(), null),
+  /**
+   * True: journal entries are written only when Save (or ⌘S) is pressed; unsaved text stays on
+   * this device and comes back when the entry is opened again. False: autosave like the wiki.
+   */
+  manualSave: defineSetting('journal.manualSave', z.boolean(), true),
 } as const;
