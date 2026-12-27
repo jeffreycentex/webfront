@@ -390,6 +390,7 @@ function FormBody({
                     {(p) => (
                       <Input
                         {...p}
+                        inputMode="url"
                         value={s.checkUrl}
                         placeholder={s.url}
                         onChange={(e) => set('checkUrl', e.target.value)}

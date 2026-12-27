@@ -22,9 +22,12 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function Input({ className, invalid, ...rest }: InputProps) {
+  // Addresses: no autocorrect, capitals or spellcheck (iOS and macOS "fix" URLs otherwise).
+  const url = rest.type === 'url' || rest.inputMode === 'url';
   return (
     <input
       aria-invalid={invalid || undefined}
+      {...(url ? { autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false } : {})}
       className={cx(fieldBase, fieldBorder(invalid), 'h-(--control-h)', className)}
       {...rest}
     />

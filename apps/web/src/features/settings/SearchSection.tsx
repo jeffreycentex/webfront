@@ -62,6 +62,7 @@ export default function SearchSection() {
             {(p) => (
               <Input
                 {...p}
+                inputMode="url"
                 value={template}
                 onChange={(e) => setTemplate(e.target.value)}
                 placeholder="https://example.com/search?q=%s"

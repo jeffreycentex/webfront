@@ -290,6 +290,7 @@ function FeedForm({
             <Input
               {...p}
               type={showUrl ? 'text' : 'password'}
+              inputMode="url"
               autoComplete="off"
               spellCheck={false}
               value={url}
