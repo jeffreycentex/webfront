@@ -247,7 +247,7 @@ export function TasksPage() {
   const openCount = OPEN_GROUPS.reduce((n, g) => n + groups[g].length, 0);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-2 p-3 max-sm:p-0 max-sm:pb-4">
+    <div className="wf-page mx-auto flex max-w-3xl flex-col gap-2 p-3 max-sm:p-0 max-sm:pb-4">
       <PageHeader title="Tasks" icon={<ListTodo />} className="max-sm:px-3 max-sm:pt-2">
         {overdue > 0 && <Badge tone="bad">{overdue} overdue</Badge>}
         {groups.today.length > 0 && <Badge tone="warn">{groups.today.length} today</Badge>}

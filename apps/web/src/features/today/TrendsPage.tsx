@@ -159,7 +159,7 @@ export function TrendsPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
+    <div className="wf-page mx-auto flex w-full max-w-6xl flex-col gap-3">
       <PageHeader
         title="Habit trends"
         icon={<ChartColumn aria-hidden />}
@@ -249,7 +249,12 @@ export function TrendsPage() {
           </Link>
         </EmptyState>
       ) : (
-        <div className={cx('grid gap-3', range.kind !== 'year' && 'md:grid-cols-2')}>
+        <div
+          className={cx(
+            'grid gap-3',
+            range.kind !== 'year' && 'md:grid-cols-2 min-[1800px]:grid-cols-3',
+          )}
+        >
           {shown.map(({ habit, trend }) => (
             <HabitTrendCard key={habit.id} habit={habit} trend={trend} range={range} />
           ))}

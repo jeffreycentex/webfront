@@ -91,7 +91,7 @@ export function TodayPage() {
   const yesterday = addDays(today, -1);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
+    <div className="wf-page mx-auto flex w-full max-w-7xl flex-col gap-3">
       <PageHeader
         title={date === today ? 'Today' : date === yesterday ? 'Yesterday' : 'Day'}
         icon={<CalendarCheck aria-hidden />}

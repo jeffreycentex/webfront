@@ -101,7 +101,7 @@ export function ExpensesPage() {
   const label = periodLabel(period);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-2 p-3 max-sm:p-0 max-sm:pb-4">
+    <div className="wf-page mx-auto flex max-w-5xl flex-col gap-2 p-3 max-sm:p-0 max-sm:pb-4">
       <PageHeader
         title="Finance"
         icon={<Receipt />}

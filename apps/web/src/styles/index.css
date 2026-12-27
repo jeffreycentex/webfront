@@ -1109,3 +1109,9 @@
     transform: translateX(250%);
   }
 }
+
+/* Full page width (Settings, Appearance; lib/pageWidth.ts). Unlayered, so it wins over the
+   max-w-* utility on each page's container. */
+:root:not([data-page-width='comfortable']) .wf-page {
+  max-width: none;
+}

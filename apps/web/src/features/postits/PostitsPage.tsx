@@ -68,7 +68,7 @@ export function PostitsPage() {
   }, [focusId, notes, view]);
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-2 p-3 max-sm:px-3">
+    <div className="wf-page mx-auto flex max-w-6xl flex-col gap-2 p-3 max-sm:px-3">
       <PageHeader
         title="Post-its"
         icon={<StickyNote />}

@@ -19,6 +19,7 @@ export default function TodaySettings() {
   const [enabled, setEnabled] = useSetting(todaySettings.enabled);
   const [weather, setWeather] = useSetting(journalSettings.includeWeather);
   const [calendar, setCalendar] = useSetting(journalSettings.includeCalendar);
+  const [manualSave, setManualSave] = useSetting(journalSettings.manualSave);
   const [prompt, setPrompt] = useSetting(journalSettings.prompt);
   const [draft, setDraft] = useState(prompt);
   const [zone, setZone] = useState<string | null | undefined>(undefined);
@@ -76,6 +77,18 @@ export default function TodaySettings() {
               label="The day's calendar events"
             />
           </fieldset>
+          <div className="flex flex-col gap-1">
+            <Switch
+              checked={manualSave}
+              onCheckedChange={(v) => void setManualSave(v)}
+              label="Save journal entries only when I press Save"
+            />
+            <p className="text-xs text-fg-3">
+              Until you press Save (or ⌘S), what you type stays on this device and is back when you
+              open the entry again; Discard drops it. Off: entries save as you type, like other wiki
+              pages.
+            </p>
+          </div>
           <Field
             label="Journal prompt"
             hint="Optional question written under the date of each new entry, e.g. What went well today?"

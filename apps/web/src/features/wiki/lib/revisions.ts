@@ -13,12 +13,13 @@ export interface RevisionLike {
   body: string;
 }
 
-export type SnapshotReason = 'edit' | 'leave' | 'merge' | 'restore' | 'conflict' | 'create';
+export type SnapshotReason =
+  'edit' | 'save' | 'leave' | 'merge' | 'restore' | 'conflict' | 'create';
 
 /**
  * Should a snapshot of `body` be taken now?
  *  - never when it equals the latest revision's body;
- *  - always for merge / restore / conflict / create / leave (forced points);
+ *  - always for save / merge / restore / conflict / create / leave (forced points);
  *  - for ordinary edits, only if the latest revision is older than `intervalMs`
  *    (SNAPSHOT_INTERVAL_MS; JOURNAL_SNAPSHOT_INTERVAL_MS for journal entries).
  */

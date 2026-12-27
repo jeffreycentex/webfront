@@ -1,6 +1,6 @@
 import { journalSettings } from '@webfront/shared';
 import { NotebookPen } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useCollection } from '@/data';
 import { Button, EmptyState, Panel, Skeleton, useOnline, useToast } from '@/ui';
@@ -19,9 +19,9 @@ import { gatherTemplate } from './template';
 const JournalEntryView = lazy(() => import('../wiki/JournalEntryView'));
 
 /**
- * The journal half of the Today page: that day's wiki entry in the wiki's own editor. Today's
- * entry is created on first open (from the template); for other days a button creates one,
- * so browsing back through days never makes empty pages.
+ * The journal half of the Today page: that day's wiki entry in the wiki's own editor. An entry
+ * is created (from the template) only when the button is pressed, today included, so opening
+ * the page or browsing through days never makes pages that are not wanted.
  */
 export function JournalBlock({ date }: { date: string }) {
   const pages = useCollection('wikiPages');
@@ -36,7 +36,8 @@ export function JournalBlock({ date }: { date: string }) {
   const online = useOnline();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  const started = useRef<string | null>(null);
+  /** The date whose entry was just created here: it opens in the editor. */
+  const [createdFor, setCreatedFor] = useState<string | null>(null);
 
   const today = localToday();
   const entries = pages ? entriesFor(pages, date) : null;
@@ -61,6 +62,7 @@ export function JournalBlock({ date }: { date: string }) {
           }),
       });
       if (root.id !== rootId) await setRootId(root.id);
+      setCreatedFor(date);
     } catch (err) {
       toast({
         title: 'Could not create the journal entry',
@@ -72,15 +74,7 @@ export function JournalBlock({ date }: { date: string }) {
     }
   };
 
-  // Today's entry is created as soon as the page opens; finished days are thinned once a day.
-  useEffect(() => {
-    if (!pages || date !== today || entry || started.current === date) return;
-    started.current = date;
-    void create();
-    // `create` reads current settings; it must run once per date, not on every change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages === undefined, date, today, entry?.id]);
-
+  // Finished days are thinned once a day.
   useEffect(() => {
     if (pages) void pruneFinishedJournalDays(today).catch(() => undefined);
     // Once per mount with data; the function itself runs at most once a day.
@@ -93,14 +87,21 @@ export function JournalBlock({ date }: { date: string }) {
     return (
       <Panel title="Journal" icon={<NotebookPen aria-hidden />}>
         <EmptyState
-          title={date === today ? 'Starting today’s entry…' : 'No journal entry for this day'}
+          title={date === today ? 'No journal entry yet today' : 'No journal entry for this day'}
           className="py-6"
         >
-          {date !== today && (
-            <Button size="sm" onClick={() => void create()} disabled={busy}>
-              Write an entry for this day
-            </Button>
-          )}
+          <Button
+            size="sm"
+            variant={date === today ? 'primary' : 'secondary'}
+            onClick={() => void create()}
+            disabled={busy}
+          >
+            {busy
+              ? 'Creating…'
+              : date === today
+                ? 'Write today’s entry'
+                : 'Write an entry for this day'}
+          </Button>
         </EmptyState>
       </Panel>
     );
@@ -141,7 +142,11 @@ export function JournalBlock({ date }: { date: string }) {
       )}
       <div className="flex h-[min(78vh,56rem)] min-h-96 min-w-0 flex-col overflow-hidden rounded-md border border-line bg-surface">
         <Suspense fallback={<Skeleton className="h-full" />}>
-          <JournalEntryView page={entry} pages={pages} edit={date === today} />
+          <JournalEntryView
+            page={entry}
+            pages={pages}
+            edit={date === today || createdFor === date}
+          />
         </Suspense>
       </div>
     </div>
