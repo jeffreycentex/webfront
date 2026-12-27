@@ -37,6 +37,7 @@ async function main(): Promise<void> {
       port: info.port,
       env: config.env,
       version: config.version,
+      commit: config.build?.commit ?? null,
     });
   });
 

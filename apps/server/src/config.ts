@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildInfoSchema, type BuildInfo } from '@webfront/shared';
 import { z } from 'zod';
 
 /**
@@ -60,12 +61,24 @@ export interface Config {
   trustProxy: boolean;
   /** Server package version. */
   version: string;
+  /** From build-info.json (scripts/build-info.mjs); null when not built that way. */
+  build?: BuildInfo | null;
 }
 
 export class ConfigError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'ConfigError';
+  }
+}
+
+function readBuild(): BuildInfo | null {
+  try {
+    const raw: unknown = JSON.parse(readFileSync(path.join(repoRoot, 'build-info.json'), 'utf8'));
+    const parsed = buildInfoSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
   }
 }
 
@@ -116,6 +129,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: e.LOG_LEVEL ?? (e.NODE_ENV === 'development' ? 'debug' : 'info'),
     trustProxy: e.TRUST_PROXY,
     version: readVersion(),
+    build: readBuild(),
   };
 }
 

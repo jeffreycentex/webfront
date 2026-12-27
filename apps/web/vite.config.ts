@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -6,7 +7,25 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const serverPort = process.env.PORT ?? '8787';
 
+/** build-info.json from scripts/build-info.mjs (absent in development). */
+function buildInfo(): { commit: string | null; builtAt: string } | null {
+  try {
+    const raw = JSON.parse(
+      readFileSync(fileURLToPath(new URL('../../build-info.json', import.meta.url)), 'utf8'),
+    ) as { commit?: unknown; builtAt?: unknown };
+    return typeof raw.builtAt === 'string'
+      ? { commit: typeof raw.commit === 'string' ? raw.commit : null, builtAt: raw.builtAt }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export default defineConfig({
+  define: {
+    // This app's own build, shown in Settings, About next to the server's.
+    'import.meta.env.VITE_BUILD_INFO': JSON.stringify(JSON.stringify(buildInfo())),
+  },
   resolve: {
     alias: {
       // Use shared's TypeScript source directly (no build step in dev or for the web build).

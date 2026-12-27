@@ -47,9 +47,18 @@ export const okResponseSchema = z.object({ ok: z.literal(true) });
 export type OkResponse = z.infer<typeof okResponseSchema>;
 
 /** `GET /api/health` (unauthenticated). */
+/** What was built: the commit (null if unknown; `+changes` when built with local edits) and when. */
+export const buildInfoSchema = z.object({
+  commit: z.string().nullable(),
+  builtAt: z.string(),
+});
+export type BuildInfo = z.infer<typeof buildInfoSchema>;
+
 export const healthResponseSchema = z.object({
   status: z.literal('ok'),
   version: z.string(),
+  /** Null when the server was not started from a build (development) or the file is unreadable. */
+  build: buildInfoSchema.nullable().optional(),
   time: z.string(),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;

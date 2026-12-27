@@ -148,7 +148,9 @@ describe('http app', () => {
     const { app } = await createTestApp();
     const res = await app.request('/api/health');
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ status: 'ok' });
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ status: 'ok' });
+    expect(body).toHaveProperty('build'); // null unless started from a build
     expect(res.headers.get('x-request-id')).toBeTruthy();
   });
 

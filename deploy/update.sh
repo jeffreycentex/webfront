@@ -44,6 +44,16 @@ else
   fi
 fi
 
+# The commit being installed, for Settings, About (the release is built from a copy without
+# .git, so scripts/build-info.mjs gets it from WEBFRONT_COMMIT). Empty for a tarball.
+COMMIT=""
+if [ -z "$TARBALL" ] && [ -d "$SRC/.git" ]; then
+  COMMIT="$(git -c safe.directory="$SRC" -C "$SRC" rev-parse --short=7 HEAD 2>/dev/null || true)"
+  if [ -n "$COMMIT" ] && [ -n "$(git -c safe.directory="$SRC" -C "$SRC" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    COMMIT="$COMMIT+changes"
+  fi
+fi
+
 health() {
   for _ in $(seq 1 30); do
     curl -fsS -o /dev/null "http://127.0.0.1:$PORT/api/health" 2>/dev/null && return 0
@@ -86,8 +96,8 @@ fi
   # skip the build tools (tsc, vite).
   log "npm ci"
   npm ci --include=dev --no-audit --no-fund
-  log "npm run build"
-  npm run build
+  log "npm run build${COMMIT:+ ($COMMIT)}"
+  WEBFRONT_COMMIT="$COMMIT" npm run build
   [ -f apps/server/dist/index.js ] || { echo "build output missing" >&2; exit 1; }
 ) || die "build failed; the running version is untouched"
 chown -R root:root "$REL"; chmod -R go-w "$REL"; chmod -R a+rX "$REL"

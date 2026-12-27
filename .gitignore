@@ -26,3 +26,6 @@ playwright-report/
 # Tool caches written into the repo when HOME points here
 /Library/
 /.npm/
+
+# Written by scripts/build-info.mjs on every build.
+/build-info.json

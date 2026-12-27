@@ -87,6 +87,7 @@ export async function createApp(ctx: AppContext, options: CreateAppOptions = {})
     c.json<HealthResponse>({
       status: 'ok',
       version: ctx.config.version,
+      build: ctx.config.build ?? null,
       time: new Date().toISOString(),
     }),
   );
