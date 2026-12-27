@@ -140,3 +140,44 @@ export async function pruneFinishedJournalDays(today: string = localToday()): Pr
 export async function setJournalDate(pageId: string, date: string | null): Promise<void> {
   await patch('wikiPages', pageId, { journalDate: date });
 }
+
+/**
+ * Ids of journal pages: entries (pages with a journal date) and the Journal page with everything
+ * under it (year and month folders). Used to keep the journal out of lists of wiki pages.
+ */
+export function journalPageIds(pages: readonly WikiPage[], rootId: string | null): Set<string> {
+  const ids = new Set<string>();
+  const byId = new Map(pages.map((p) => [p.id, p]));
+  for (const p of pages) {
+    if (p.journalDate === null) continue;
+    ids.add(p.id);
+    // Its folders, when the entry sits under the top-level Journal page (works before the
+    // saved root id has synced; an entry moved elsewhere does not hide that section).
+    const path: string[] = [];
+    let cur = p.parentId ? byId.get(p.parentId) : undefined;
+    while (cur && path.length < 50) {
+      path.push(cur.id);
+      if (cur.parentId === null) break;
+      cur = byId.get(cur.parentId);
+    }
+    if (cur && cur.parentId === null && cur.title === JOURNAL_TITLE)
+      for (const id of path) ids.add(id);
+  }
+  if (rootId === null || !byId.has(rootId)) return ids;
+  const children = new Map<string | null, WikiPage[]>();
+  for (const p of pages) {
+    const list = children.get(p.parentId) ?? [];
+    list.push(p);
+    children.set(p.parentId, list);
+  }
+  const seen = new Set<string>();
+  const stack = [rootId];
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (seen.has(id)) continue; // guards against a parent cycle
+    seen.add(id);
+    ids.add(id);
+    for (const c of children.get(id) ?? []) stack.push(c.id);
+  }
+  return ids;
+}

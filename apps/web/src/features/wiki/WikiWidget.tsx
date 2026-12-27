@@ -1,24 +1,33 @@
+import { journalSettings } from '@webfront/shared';
 import { Pin } from 'lucide-react';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useCollection } from '@/data';
 import { Button, ColourDot, List, ListRow, Panel, Skeleton, formatRelativeShort } from '@/ui';
+import { useSetting } from '../settings/useSetting';
+import { journalPageIds } from './journal';
 import { sectionColour } from './lib/tree';
 
-/** Dashboard widget `wiki`: pinned pages, then recently edited ones (compact). */
+/**
+ * Dashboard widget `wiki`: pinned pages, then recently edited ones (compact). Journal entries
+ * and their folders are left out of the recent list (a daily entry would crowd out the rest);
+ * a journal page that is pinned still shows.
+ */
 export default function WikiWidget() {
   const pages = useCollection('wikiPages');
   const navigate = useNavigate();
+  const [journalRoot] = useSetting(journalSettings.rootPageId);
   const { pinned, recent } = useMemo(() => {
     const all = pages ?? [];
+    const journal = journalPageIds(all, journalRoot);
     const pinned = all.filter((p) => p.pinned).sort((a, b) => a.title.localeCompare(b.title));
     const pinnedIds = new Set(pinned.map((p) => p.id));
     const recent = all
-      .filter((p) => !pinnedIds.has(p.id))
+      .filter((p) => !pinnedIds.has(p.id) && !journal.has(p.id))
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
       .slice(0, Math.max(4, 8 - pinned.length));
     return { pinned, recent };
-  }, [pages]);
+  }, [pages, journalRoot]);
 
   return (
     <Panel

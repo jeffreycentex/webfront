@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { clearLocalData, patch, reader } from '@/data';
 import { ToastProvider } from '@/ui';
 import { createPage } from './data';
+import { openJournalEntry } from './journal';
 import { WikiPage } from './WikiPage';
 import WikiWidget from './WikiWidget';
 import { hashText } from './lib/text';
@@ -144,6 +145,17 @@ describe('wiki screens', () => {
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
     expect(screen.getByText('Beta')).toBeInTheDocument();
     expect(screen.getByLabelText('Pinned')).toBeInTheDocument();
+  });
+
+  it('dashboard widget leaves journal entries and their folders out of recent pages', async () => {
+    await createPage({ title: 'Garden notes' });
+    const { root } = await openJournalEntry({ date: '2026-12-26', rootId: null, body: () => 'x' });
+    await openJournalEntry({ date: '2026-12-27', rootId: root.id, body: () => 'y' });
+    renderAt('/');
+    expect(await screen.findByText('Garden notes')).toBeInTheDocument();
+    for (const t of ['Journal', '2026', 'December 2026', '2026-12-26', '2026-12-27']) {
+      expect(screen.queryByText(t)).not.toBeInTheDocument();
+    }
   });
 
   it('opens the CodeMirror editor in split view with ?edit=1', async () => {
