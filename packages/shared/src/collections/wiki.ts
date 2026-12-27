@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { colourKeySchema } from '../colours.js';
 import { clientIdSchema } from '../ids.js';
-import { isoDateTimeSchema } from '../record.js';
+import { isoDateSchema, isoDateTimeSchema } from '../record.js';
 import { sortKeySchema } from '../sortKey.js';
 import { longTextField, nameField, nullableRef, refField } from './common.js';
 
@@ -36,6 +36,11 @@ export const wikiPageFields = z.object({
   bodyBase: z.string().max(64).nullable().default(null),
   /** Pinned pages appear on the dashboard widget. */
   pinned: z.boolean().default(false),
+  /**
+   * Set on daily journal entries (the Today page): the local date the entry is for. Journal
+   * pages keep fewer revisions (one per finished day). null = an ordinary page.
+   */
+  journalDate: isoDateSchema.nullable().default(null),
   /** Set when a three-way merge failed: the other side's body is kept here and the page is flagged. */
   conflict: z
     .object({

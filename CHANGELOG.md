@@ -2,6 +2,13 @@
 
 Notable changes to Webfront. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Webfront is not versioned yet, so entries are grouped by date.
 
+## 2026-12-26
+
+### Added
+
+- **Today page: daily habits and journal (optional, off by default).** Switch it on in Settings, Today. Habits are checkboxes, numbers (with − and +), scales (mood, energy) or timed events (with an optional value, such as Bristol type), on chosen days of the week, each with an optional note per day. Habits live on the server only. Any day can be filled in; `[` and `]` step through days. Trends show week, month or year: done rate, streaks, averages, target days, a year grid and event times, with a table view and CSV export.
+- **Journal entries in the wiki**, one per day, filed under Journal / year / month. Today's entry is created from a template (date, forecast, calendar events, an optional prompt). The current day keeps an hourly snapshot; once a day is over it keeps only its last revision. Two entries for one day (made offline on two devices) can be merged.
+
 ## 2026-12-12
 
 ### Security

@@ -3,6 +3,7 @@ import * as attachments from './attachments/index.js';
 import * as auth from './auth/index.js';
 import * as calendar from './calendar/index.js';
 import * as favicons from './favicons/index.js';
+import * as habits from './habits/index.js';
 import * as services from './services/index.js';
 import * as sync from './sync/index.js';
 import * as weather from './weather/index.js';
@@ -25,4 +26,5 @@ export const serverFeatures: readonly ServerFeature[] = [
   { name: 'favicons', register: favicons.register },
   { name: 'attachments', register: attachments.register },
   { name: 'weather', register: weather.register },
+  { name: 'habits', register: habits.register },
 ];

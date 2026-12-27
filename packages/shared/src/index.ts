@@ -25,3 +25,4 @@ export * from './api/common.js';
 export * from './api/sync.js';
 export * from './api/auth.js';
 export * from './api/weather.js';
+export * from './api/habits.js';

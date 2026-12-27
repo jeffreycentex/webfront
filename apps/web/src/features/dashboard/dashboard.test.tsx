@@ -13,7 +13,10 @@ import { defineFeature, type SearchProvider } from '../types';
 import { DashboardPage } from './DashboardPage';
 import { SearchBar } from './SearchBar';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const engine = { name: 'DuckDuckGo', urlTemplate: 'https://duckduckgo.com/?q=%s' };
 
@@ -206,6 +209,18 @@ describe('DashboardPage', () => {
   });
 
   it('follows the synced section order and visibility', async () => {
+    // Single-column layout: jsdom 31.1+ implements matchMedia, and its 1024px window would
+    // otherwise pick the wide layout, which moves Wiki and Today into the side column.
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: false,
+      media: q,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
     await put(
       'settings',
       {

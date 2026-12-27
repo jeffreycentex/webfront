@@ -4,7 +4,7 @@ import type { Command } from '../types';
 export const commands: Command[] = [
   {
     id: 'calendar.today',
-    title: 'Go to today',
+    title: 'Calendar: go to today',
     keywords: ['calendar', 'agenda', 'now'],
     run: ({ navigate }) => navigate('/calendar', { state: { jump: Date.now() } }),
   },

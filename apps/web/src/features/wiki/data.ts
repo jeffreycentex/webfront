@@ -9,7 +9,15 @@ import { patch, put, reader, remove, restore, transaction } from '@/data';
 import { saveBody, resolveConflict as resolveConflictBody } from './lib/bodySync';
 import { insertLink, type LinkPlacement } from './lib/linkCapture';
 import { renameLinks, linksTo } from './lib/links';
-import { revisionsToPrune, shouldSnapshot, type SnapshotReason } from './lib/revisions';
+import { localToday } from '@/lib/periods';
+import {
+  JOURNAL_SNAPSHOT_INTERVAL_MS,
+  SNAPSHOT_INTERVAL_MS,
+  journalRevisionsToPrune,
+  revisionsToPrune,
+  shouldSnapshot,
+  type SnapshotReason,
+} from './lib/revisions';
 import { titleKey, uniqueSlug } from './lib/text';
 import { descendantIds } from './lib/tree';
 import { bodyStore, wikiIO } from './runtime';
@@ -47,6 +55,8 @@ export async function createPage(input: {
   parentId?: string | null;
   body?: string;
   colour?: ColourKey | null;
+  /** Daily journal entry for this local date (see ./journal.ts). */
+  journalDate?: string | null;
 }): Promise<WikiPage> {
   const pages = await livePages();
   const parentId = input.parentId ?? null;
@@ -59,6 +69,7 @@ export async function createPage(input: {
     body: '',
     colour: parentId ? null : (input.colour ?? null),
     sortKey: sortKeyAfter(siblings[siblings.length - 1]?.sortKey ?? null),
+    journalDate: input.journalDate ?? null,
   });
   if (input.body) await saveBody(wikiIO, bodyStore, page.id, input.body, '');
   return (await reader.get('wikiPages', page.id)) ?? page;
@@ -227,19 +238,35 @@ export async function snapshotPage(
   const page = await reader.get('wikiPages', pageId);
   if (!page) return null;
   const revs = await listRevisions(pageId);
-  if (!shouldSnapshot(revs[0], page.body, reason, Date.now())) return null;
+  const interval = page.journalDate ? JOURNAL_SNAPSHOT_INTERVAL_MS : SNAPSHOT_INTERVAL_MS;
+  if (!shouldSnapshot(revs[0], page.body, reason, Date.now(), interval)) return null;
   const rev = await put('wikiRevisions', {
     pageId,
     title: page.title,
     body: page.body,
     parentRevisionId: revs[0]?.id ?? null,
   });
-  await pruneRevisions([rev, ...revs], page.baseRevisionId);
+  await pruneRevisions([rev, ...revs], page);
   return rev;
 }
 
-async function pruneRevisions(revs: WikiRevision[], protectId: string | null) {
-  const ids = revisionsToPrune(revs, Date.now(), undefined, new Set(protectId ? [protectId] : []));
+/** Ids of `revs` to drop for `page`: journal entries whose day is over keep only the newest. */
+export function revisionIdsToPrune(
+  revs: readonly WikiRevision[],
+  page: Pick<WikiPage, 'baseRevisionId' | 'journalDate'>,
+  today: string = localToday(),
+): string[] {
+  const protect = new Set(page.baseRevisionId ? [page.baseRevisionId] : []);
+  return page.journalDate && page.journalDate < today
+    ? journalRevisionsToPrune(revs, protect)
+    : revisionsToPrune(revs, Date.now(), undefined, protect);
+}
+
+export async function pruneRevisions(
+  revs: WikiRevision[],
+  page: Pick<WikiPage, 'baseRevisionId' | 'journalDate'>,
+) {
+  const ids = revisionIdsToPrune(revs, page);
   if (ids.length === 0) return;
   await transaction(async () => {
     for (const id of ids) {

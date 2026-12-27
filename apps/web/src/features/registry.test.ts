@@ -22,6 +22,7 @@ describe('feature registry', () => {
         'settings',
         'shopping',
         'tasks',
+        'today',
         'weather',
         'wiki',
       ].sort(),
