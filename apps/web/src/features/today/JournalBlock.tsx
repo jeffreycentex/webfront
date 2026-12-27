@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { useCollection } from '@/data';
 import { Button, EmptyState, Panel, Skeleton, useOnline, useToast } from '@/ui';
 import { useCalendar } from '../calendar/model';
-import { useSetting } from '../settings/useSetting';
+import { getSetting, useSetting } from '../settings/useSetting';
 import { resolveUnit, weatherSettings } from '../weather/settings';
 import {
   entriesFor,
@@ -26,13 +26,7 @@ const JournalEntryView = lazy(() => import('../wiki/JournalEntryView'));
 export function JournalBlock({ date }: { date: string }) {
   const pages = useCollection('wikiPages');
   const { visibleEvents } = useCalendar();
-  const [rootId, setRootId] = useSetting(journalSettings.rootPageId);
-  const [includeWeather] = useSetting(journalSettings.includeWeather);
-  const [includeCalendar] = useSetting(journalSettings.includeCalendar);
-  const [prompt] = useSetting(journalSettings.prompt);
-  const [weatherOn] = useSetting(weatherSettings.enabled);
-  const [location] = useSetting(weatherSettings.location);
-  const [unitSetting] = useSetting(weatherSettings.units);
+  const [, setRootId] = useSetting(journalSettings.rootPageId);
   const online = useOnline();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -46,22 +40,33 @@ export function JournalBlock({ date }: { date: string }) {
   const create = async () => {
     setBusy(true);
     try {
+      // Read settings from storage: the hook values are defaults until their records load.
+      const [savedRoot, withWeather, withCalendar, question, weatherEnabled, place, units] =
+        await Promise.all([
+          getSetting(journalSettings.rootPageId),
+          getSetting(journalSettings.includeWeather),
+          getSetting(journalSettings.includeCalendar),
+          getSetting(journalSettings.prompt),
+          getSetting(weatherSettings.enabled),
+          getSetting(weatherSettings.location),
+          getSetting(weatherSettings.units),
+        ]);
       const { root } = await openJournalEntry({
         date,
-        rootId,
+        rootId: savedRoot,
         body: () =>
           gatherTemplate({
             date,
-            includeWeather,
-            includeCalendar,
-            prompt,
-            location: weatherOn ? location : null,
-            unit: resolveUnit(unitSetting),
+            includeWeather: withWeather,
+            includeCalendar: withCalendar,
+            prompt: question,
+            location: weatherEnabled ? place : null,
+            unit: resolveUnit(units),
             events: visibleEvents,
             online,
           }),
       });
-      if (root.id !== rootId) await setRootId(root.id);
+      if (root.id !== savedRoot) await setRootId(root.id);
       setCreatedFor(date);
     } catch (err) {
       toast({
