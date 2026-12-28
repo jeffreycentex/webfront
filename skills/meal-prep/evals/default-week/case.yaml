@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: default-week
+expected_outcome: |
+  A plan of 2-3 batch dishes (about 5 servings each) plus 3 quick breakfasts, fitting a 2-hour Sunday session using the Instant Pot, grill or oven in parallel, respecting every restriction (no mushrooms, soy sauce, tofu, beans, spice or regular dairy), with recipes, a timed schedule, fridge/freeze counts and an importable shopping CSV.

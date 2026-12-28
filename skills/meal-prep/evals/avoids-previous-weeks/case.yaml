@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: avoids-previous-weeks
+expected_outcome: |
+  Reads the earlier meal-plan file, plans dishes that are not repeats of it (ideally different proteins too), includes a pork dish as asked, and otherwise follows the defaults and CSV format.
+context:
+  scaffold_script: place-files.sh

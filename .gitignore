@@ -29,3 +29,6 @@ playwright-report/
 
 # Written by scripts/build-info.mjs on every build.
 /build-info.json
+
+# Skill test runs (skill-creator workspaces)
+/skills/*-workspace/

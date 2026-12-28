@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: craving-chili
+expected_outcome: |
+  Gives the user something chili-like that is mild and bean-free (no cayenne, hot chilies, beans or lentils), uses lactose-free toppings if any, and keeps the rest of the plan and CSV within the defaults.
