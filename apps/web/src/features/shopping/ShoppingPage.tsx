@@ -1,4 +1,4 @@
-import { Plus, ShoppingCart } from 'lucide-react';
+import { FileUp, Plus, ShoppingCart } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -13,6 +13,7 @@ import {
   Button,
 } from '@/ui';
 import { useActiveList, useItemHistory, useShoppingLists, useWakeLock } from './hooks';
+import { ImportSheet } from './ImportSheet';
 import { ListPanel, useListItems } from './ListPanel';
 import { ListSettingsModal, NewListModal } from './ListSettings';
 import { deleteList, moveList, restoreList, type ShoppingList } from './store';
@@ -61,22 +62,26 @@ export function ShoppingPage() {
   const [shopping, setShopping] = useState(false);
   const [focusToken, setFocusToken] = useState(0);
   const [staplesToken, setStaplesToken] = useState(0);
+  /** Import sheet: the list it opens on, or null when closed. */
+  const [importFor, setImportFor] = useState<string | null>(null);
 
   useWakeLock(shopping && phone);
 
-  // Deep links: ?list=<id> (search), ?add=1 and ?new=1 (commands). Consumed once.
+  // Deep links: ?list=<id> (search), ?add=1, ?new=1, ?staples=1, ?import=1 (commands). Consumed once.
   const listParam = params.get('list');
   const addParam = params.get('add');
   const newParam = params.get('new');
   const staplesParam = params.get('staples');
+  const importParam = params.get('import');
   useEffect(() => {
-    if (!listParam && !addParam && !newParam && !staplesParam) return;
+    if (!listParam && !addParam && !newParam && !staplesParam && !importParam) return;
     if (listParam) select(listParam);
     if (addParam) setFocusToken((n) => n + 1);
     if (newParam) setNewOpen(true);
     if (staplesParam) setStaplesToken((n) => n + 1);
+    if (importParam) setImportFor(listParam ?? '');
     setParams({}, { replace: true });
-  }, [listParam, addParam, newParam, staplesParam, select, setParams]);
+  }, [listParam, addParam, newParam, staplesParam, importParam, select, setParams]);
 
   const settingsList = lists?.find((l) => l.id === settingsId) ?? null;
   const settingsIndex = settingsList ? lists!.findIndex((l) => l.id === settingsList.id) : -1;
@@ -101,9 +106,16 @@ export function ShoppingPage() {
           title="Shopping"
           icon={<ShoppingCart />}
           actions={
-            <Button size="sm" onClick={() => setNewOpen(true)}>
-              <Plus aria-hidden className="size-3.5" /> New list
-            </Button>
+            <>
+              {lists && lists.length > 0 && (
+                <Button size="sm" onClick={() => setImportFor(active?.id ?? '')}>
+                  <FileUp aria-hidden className="size-3.5" /> Import
+                </Button>
+              )}
+              <Button size="sm" onClick={() => setNewOpen(true)}>
+                <Plus aria-hidden className="size-3.5" /> New list
+              </Button>
+            </>
           }
         />
       )}
@@ -159,6 +171,7 @@ export function ShoppingPage() {
               shopping={inShopping}
               onShoppingChange={setShopping}
               onSettings={(l) => setSettingsId(l.id)}
+              onImport={(l) => setImportFor(l.id)}
               focusToken={focusToken}
               staplesToken={staplesToken}
             />
@@ -173,6 +186,7 @@ export function ShoppingPage() {
                 history={history}
                 phone={false}
                 onSettings={(x) => setSettingsId(x.id)}
+                onImport={(x) => setImportFor(x.id)}
                 {...(l.id === active?.id ? { focusToken, staplesToken } : {})}
               />
             </div>
@@ -180,6 +194,12 @@ export function ShoppingPage() {
         </div>
       )}
 
+      <ImportSheet
+        lists={lists ?? []}
+        listId={importFor || (active?.id ?? null)}
+        open={importFor !== null}
+        onClose={() => setImportFor(null)}
+      />
       <NewListModal
         open={newOpen}
         onClose={() => setNewOpen(false)}

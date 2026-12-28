@@ -15,6 +15,7 @@ import {
 import {
   ChevronDown,
   ChevronRight,
+  FileUp,
   MoreHorizontal,
   Settings2,
   Star,
@@ -81,6 +82,8 @@ export interface ListPanelProps {
   shopping?: boolean;
   onShoppingChange?: (on: boolean) => void;
   onSettings: (list: ShoppingList) => void;
+  /** Open the CSV import for this list. */
+  onImport?: (list: ShoppingList) => void;
   /** Increment to focus the quick-add field. */
   focusToken?: number;
   /** Increment to open the Staples sheet. */
@@ -127,6 +130,7 @@ export function ListPanel({
   shopping = false,
   onShoppingChange,
   onSettings,
+  onImport,
   focusToken,
   staplesToken,
   className,
@@ -196,6 +200,15 @@ export function ListPanel({
     { label: 'Uncheck all', icon: <Undo2 />, onSelect: () => void uncheck(), disabled: !done },
     { label: 'Clear checked', icon: <X />, onSelect: () => void clear(), disabled: !done },
     { label: 'Staples', icon: <Star />, onSelect: () => setStaplesOpen(true) },
+    ...(onImport
+      ? [
+          {
+            label: 'Import items',
+            icon: <FileUp />,
+            onSelect: () => onImport(list),
+          } satisfies MenuItem,
+        ]
+      : []),
     'separator',
     ...(phone && onShoppingChange
       ? [

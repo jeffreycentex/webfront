@@ -17,6 +17,7 @@ import {
   type Staple,
   tidyName,
 } from './logic';
+import { planImport, withSections, type ImportRow } from './importCsv';
 
 /** Write actions for the shopping feature. Everything goes through `@/data` (offline safe). */
 
@@ -268,5 +269,90 @@ export async function addStaples(listId: string, staples: readonly Staple[]): Pr
       await restore('shoppingItems', a.staple.recordId);
     }
     return plan.length;
+  });
+}
+
+// ---- import ----------------------------------------------------------------------------------
+
+export interface ImportResult {
+  added: number;
+  updated: number;
+  /** Everything needed to take the import back (see `undoImport`). */
+  undo: { added: string[]; reverted: Array<{ id: string; changes: Partial<ShoppingItem> }> };
+}
+
+/**
+ * Put imported rows on a list (see `planImport`): new items are added, items still to buy get
+ * their quantity raised, items in the trolley go back on the list. `newSections` are appended to
+ * the list's sections first, so rows filed under them land there. An existing item's empty
+ * section and note are filled in from the row. One transaction.
+ */
+export async function importItems(
+  listId: string,
+  rows: readonly ImportRow[],
+  newSections: readonly string[] = [],
+): Promise<ImportResult> {
+  return transaction(async () => {
+    const [list, live, all] = await Promise.all([
+      reader.get('shoppingLists', listId),
+      reader.list('shoppingItems', { where: { listId } }),
+      reader.list('shoppingItems', { includeDeleted: true }),
+    ]);
+    let sections = list?.sections ?? [...DEFAULT_SHOPPING_SECTIONS];
+    if (newSections.length) {
+      const next = withSections(sections, newSections);
+      if (next.length !== sections.length) {
+        await patch('shoppingLists', listId, { sections: next });
+        sections = next;
+      }
+    }
+    const byId = new Map(live.map((i) => [i.id, i]));
+    let last = live.reduce<string | null>(
+      (m, i) => (m === null || i.sortKey > m ? i.sortKey : m),
+      null,
+    );
+    const result: ImportResult = { added: 0, updated: 0, undo: { added: [], reverted: [] } };
+    for (const a of planImport(rows, live, buildHistory(all), sections)) {
+      if (a.kind === 'add') {
+        last = sortKeyAfter(last);
+        const item = await put('shoppingItems', {
+          listId,
+          name: a.name,
+          quantity: a.row.quantity,
+          section: a.section,
+          checked: false,
+          sortKey: last,
+          note: a.row.note,
+          staple: false,
+        });
+        result.added++;
+        result.undo.added.push(item.id);
+        continue;
+      }
+      const item = byId.get(a.itemId)!;
+      const changes: Partial<ShoppingItem> = {};
+      if (a.kind === 'bump') changes.quantity = a.to;
+      if (a.kind === 'uncheck') {
+        changes.checked = false;
+        changes.quantity = a.quantity;
+      }
+      if (!item.section && a.section) changes.section = a.section;
+      if (!item.note && a.row.note) changes.note = a.row.note;
+      const keys = Object.keys(changes) as Array<keyof ShoppingItem>;
+      if (!keys.length) continue;
+      const before = Object.fromEntries(keys.map((k) => [k, item[k]])) as Partial<ShoppingItem>;
+      await patch('shoppingItems', item.id, changes);
+      result.updated++;
+      result.undo.reverted.push({ id: item.id, changes: before });
+    }
+    return result;
+  });
+}
+
+/** Take an import back: remove what it added, restore what it changed. Sections stay. */
+export async function undoImport(undo: ImportResult['undo']): Promise<void> {
+  await transaction(async () => {
+    for (const id of undo.added) await remove('shoppingItems', id);
+    for (const r of undo.reverted) await patch('shoppingItems', r.id, r.changes);
   });
 }

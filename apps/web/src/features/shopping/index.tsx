@@ -43,6 +43,12 @@ export default defineFeature({
       run: ({ navigate }) => navigate('/shopping?staples=1'),
     },
     {
+      id: 'shopping.import',
+      title: 'Import shopping list from CSV',
+      keywords: ['shopping', 'import', 'csv', 'paste', 'meal', 'plan', 'groceries'],
+      run: ({ navigate }) => navigate('/shopping?import=1'),
+    },
+    {
       id: 'shopping.newList',
       title: 'New shopping list',
       keywords: ['shopping', 'list', 'create'],

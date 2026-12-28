@@ -2,6 +2,13 @@
 
 Notable changes to Webfront. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Webfront is not versioned yet, so entries are grouped by date.
 
+## 2026-12-27
+
+### Added
+
+- **Shopping: import a list from CSV.** Import on the Shopping page (also in each list's menu and the command palette) takes pasted text or a `.csv` file with the columns item, quantity, category and note. The header is optional, Markdown code fences and tab-separated text from a spreadsheet work too. A preview groups the items by section with a checkbox each and says what will happen to items already on the list (quantities added up, items in the trolley put back). Categories match sections ignoring case and "and"/"&"; unknown ones can be added as sections. Undo in the toast takes the import back.
+- **`skills/meal-prep`:** a Claude skill that plans weekend batch cooking for a rotating freezer of single portions and writes the shopping list in the import's CSV format.
+
 ## 2026-12-26
 
 ### Added
